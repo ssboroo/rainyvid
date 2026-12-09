@@ -2,12 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { submitVideoJob } from "@/lib/remote-provider";
 
+const beatSchema = z.object({
+  beat: z.string().max(160),
+  purpose: z.string().max(500),
+  visualDirection: z.string().max(1000),
+  durationSeconds: z.number().int().min(1).max(20)
+});
 const schema = z.object({
   prompt: z.string().trim().min(8).max(8000),
   durationSeconds: z.number().int().min(1).max(600),
   aspectRatio: z.enum(["16:9", "9:16", "1:1"]),
   language: z.string().min(2).max(48),
-  projectType: z.enum(["story", "music", "lyrics", "short", "documentary", "explainer", "advert", "visualizer"])
+  projectType: z.enum(["story", "music", "lyrics", "short", "documentary", "explainer", "advert", "visualizer"]),
+  title: z.string().max(120).optional(),
+  beats: z.array(beatSchema).max(24).optional()
 });
 
 export async function POST(request: NextRequest) {
