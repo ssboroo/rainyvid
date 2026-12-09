@@ -1,0 +1,24 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { submitVideoJob } from "@/lib/remote-provider";
+
+const schema = z.object({
+  prompt: z.string().trim().min(8).max(8000),
+  durationSeconds: z.number().int().min(1).max(600),
+  aspectRatio: z.enum(["16:9", "9:16", "1:1"]),
+  language: z.string().min(2).max(48),
+  projectType: z.enum(["story", "music", "lyrics", "short", "documentary", "explainer", "advert", "visualizer"])
+});
+
+export async function POST(request: NextRequest) {
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid video generation request", details: parsed.error.flatten() }, { status: 400 });
+  try {
+    const result = await submitVideoJob(parsed.data);
+    return NextResponse.json({ ok: true, ...result }, { status: 202 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Video provider request failed";
+    const status = message.includes("Paid inference blocked") ? 402 : message.includes("Missing server configuration") ? 503 : 502;
+    return NextResponse.json({ ok: false, error: message }, { status });
+  }
+}
