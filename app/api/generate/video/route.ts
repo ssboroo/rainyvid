@@ -15,7 +15,8 @@ const schema = z.object({
   language: z.string().min(2).max(48),
   projectType: z.enum(["story", "music", "lyrics", "short", "documentary", "explainer", "advert", "visualizer"]),
   title: z.string().max(120).optional(),
-  beats: z.array(beatSchema).max(24).optional()
+  beats: z.array(beatSchema).max(24).optional(),
+  resolution: z.enum(["720p", "1080p"]).optional()
 });
 
 export async function POST(request: NextRequest) {
