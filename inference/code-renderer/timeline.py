@@ -45,7 +45,12 @@ def mix_audio_tracks(project: TimelineProject, output: Path) -> Path:
     filters, labels = [], []
     for index, (_, clip) in enumerate(active):
         label = f"a{index}"
-        filters.append(f"[{index}:a]atrim=start={clip.source_in}:duration={clip.duration},asetpts=PTS-STARTPTS,volume={clip.volume},adelay={int(clip.start*1000)}|{int(clip.start*1000)}[{label}]")
+        fade_filters = ""
+        if clip.fade_in:
+            fade_filters += f",afade=t=in:st=0:d={min(clip.fade_in, clip.duration)}"
+        if clip.fade_out:
+            fade_filters += f",afade=t=out:st={max(0, clip.duration-clip.fade_out)}:d={min(clip.fade_out, clip.duration)}"
+        filters.append(f"[{index}:a]atrim=start={clip.source_in}:duration={clip.duration},asetpts=PTS-STARTPTS,volume={clip.volume}{fade_filters},adelay={int(clip.start*1000)}|{int(clip.start*1000)}[{label}]")
         labels.append(f"[{label}]")
     filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0,apad,atrim=duration={project.duration},alimiter=limit=0.95[out]")
     output.parent.mkdir(parents=True, exist_ok=True)
