@@ -1,13 +1,16 @@
 {
   "name": "rainyvid",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "desktop": "electron .",
+    "desktop:pack": "npm run build && electron-builder --win nsis"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.0.0",
@@ -23,6 +26,8 @@
     "@types/node": "^22.10.5",
     "@types/react": "^19.0.7",
     "@types/react-dom": "^19.0.3",
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12",
     "eslint": "^9.18.0",
     "eslint-config-next": "^15.1.6",
     "typescript": "^5.7.3"
