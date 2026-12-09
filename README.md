@@ -1,64 +1,57 @@
 # RAINYVID
 
-**A cloud-first, multilingual AI video creation studio with a Windows desktop client.**
+**A code-first cinematic video studio with a Windows desktop client.**
 
-RAINYVID is designed for story films, music videos, lyric videos, narrated shorts, documentaries, explainers and ads. Heavy AI inference is remote: the user's Windows PC is a control surface and does not run video models locally.
+RAINYVID turns storyboards into rendered MP4 motion videos using procedural graphics. The default renderer uses Python, Pillow, NumPy and FFmpeg on CPU. It does not download video-model weights and does not require a GPU.
 
-## Reality of free AI generation
+## Default video engine
 
-High-quality generative video requires remote GPU compute. No architecture can guarantee unlimited high-quality video and speech generation for $0. RAINYVID supports provider endpoints with free quotas and blocks estimated paid inference unless explicitly enabled by the operator. Provider availability, quality, latency and quota depend on the selected service.
+- CPU-only procedural cinematic renderer.
+- Animated atmospheric backgrounds, parallax skyline, particles, light rays, camera-like drift, scene titles and captions.
+- H.264 MP4 output in landscape, portrait and square formats.
+- Asynchronous rendering with job progress and MP4 retrieval.
+- No GPU, CUDA, paid generative-video API or model weights required.
 
-## Implemented
+This is code-generated motion graphics, not generative AI footage. It does not create photorealistic people, natural environments or arbitrary physical actions from text. Cinematic quality comes from authored scene templates, procedural layers, composition, motion, color, sound design and editing.
 
-- Multilingual project setup and storyboard planning.
-- Server-side remote video and speech adapter routes.
-- Cost guard: paid inference is blocked unless the server operator explicitly enables it.
-- Windows Electron desktop shell bundling the Next.js standalone server.
-- CI quality checks and Windows installer workflow.
+## Run the code renderer
 
-## Provider adapter contract
+Requirements: Docker Engine and Docker Compose. No NVIDIA runtime needed.
 
-Configure these server-only environment variables:
+```bash
+cd inference
+docker compose up --build -d
+```
 
-- `VIDEO_PROVIDER_URL`: accepts POST JSON with `prompt`, `duration_seconds`, `aspect_ratio`, `language`, and `project_type`.
-- `SPEECH_PROVIDER_URL`: accepts POST JSON with `input`, `text`, `language`, `voice`, and `format`.
-- Optional bearer tokens: `VIDEO_PROVIDER_API_KEY`, `SPEECH_PROVIDER_API_KEY`.
-- Set the matching `*_PROVIDER_ESTIMATED_COST_USD` accurately. If cost is greater than zero, set `VIDEO_PROVIDER_ALLOW_PAID=true` only after explicit operator approval.
+Copy `.env.example` to `.env.local`. The web app connects to the local CPU renderer at port 8101. Speech is an optional separate service on port 8102.
 
-Routes:
-- `POST /api/generate/video`
-- `POST /api/generate/speech`
-
-These routes are provider-neutral transport adapters, not a claim that a particular provider account or model is already connected. Provider-specific response parsing, job polling, media download and object-storage persistence remain integration work.
-
-## Windows desktop build
-
-On a Windows 10/11 x64 machine:
+## Windows desktop
 
 ```powershell
 npm install
 npm run desktop:pack
 ```
 
-The NSIS installer is generated in `release/RAINYVID Setup *.exe`. GitHub Actions can build it on a Windows runner by pushing a `v*` tag or manually starting the Windows Desktop workflow. The desktop shell runs the bundled Next.js server locally, while AI inference remains remote.
+The Windows installer bundles the desktop web app. The CPU renderer service must also be started or packaged with the desktop distribution; that packaging step is not yet complete.
 
-## Development
+## Current implementation
 
-```bash
-npm install
-npm run dev
-``
-
-Open http://localhost:3000. Copy `.env.example` to `.env.local` for server-side provider configuration.
+- Multilingual project setup and storyboard planning.
+- CPU procedural video worker and asynchronous job status.
+- MP4 proxy route back through the app.
+- Optional Kokoro / Mongolian VITS CPU speech worker.
+- Electron desktop shell and Windows installer workflow.
 
 ## Not yet complete
 
-- Real provider-specific video model integrations and asynchronous job polling.
-- Real TTS provider-specific audio decoding, playback and storage.
-- User authentication, PostgreSQL persistence, Redis queue and object storage.
-- Hosted production deployment, subscription/credit accounting and auto-update signing.
+- Rich authored cinematic scene library, 2.5D/3D environments, character animation and advanced compositing.
+- Production user accounts, persistent project database, durable job queue and object storage.
+- Fully bundled offline Windows renderer and speech runtime.
+- Final QA of Windows installer and end-to-end rendering on target hardware.
 
-Do not advertise these unfinished capabilities as live until connected and tested.
+## Important
+
+CPU rendering is not instantaneous. Longer and higher-resolution videos need more CPU time, memory and disk space. "No GPU" does not mean zero hardware usage or zero hosting/electricity cost.
 
 ## License
 
