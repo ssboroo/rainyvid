@@ -53,7 +53,7 @@ export async function getVideoJob(jobId: string): Promise<RemoteResult> {
 
 export async function submitVideoJob(input: {
   prompt: string; durationSeconds: number; aspectRatio: string; language: string; projectType: string;
-  title?: string; beats?: VideoBeat[];
+  title?: string; beats?: VideoBeat[]; resolution?: "720p" | "1080p";
 }): Promise<RemoteResult> {
   guard("VIDEO");
   return postJson(required("VIDEO_PROVIDER_URL"), process.env.VIDEO_PROVIDER_API_KEY, {
@@ -63,7 +63,8 @@ export async function submitVideoJob(input: {
     language: input.language,
     project_type: input.projectType,
     title: input.title,
-    beats: input.beats
+    beats: input.beats,
+    resolution: input.resolution || "720p"
   }, process.env.VIDEO_PROVIDER || "configured-remote");
 }
 
