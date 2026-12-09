@@ -23,7 +23,7 @@ _model_lock = threading.Lock()
 
 def _normalise(value: str) -> str:
     value = unicodedata.normalize("NFKC", value).casefold().replace("ё", "е")
-    return re.sub(r"[^\\wа-яөү]", "", value, flags=re.IGNORECASE)
+    return re.sub(r"[^\wа-яөү]", "", value, flags=re.IGNORECASE)
 
 
 def _get_model(name: str):
