@@ -121,8 +121,22 @@ export default function Home() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Video provider request failed");
       const data = result.data || {};
-      const jobId = data.job_id || data.id || data.request_id || "accepted";
-      setVideoJobStatus(`Render queued · ${String(jobId)}`);
+      const jobId = data.job_id || data.id || data.request_id;
+      if (typeof jobId !== "string" || !jobId) throw new Error("Renderer did not return a job ID");
+      setVideoJobStatus(`Render queued · ${jobId}`);
+      for (let attempt = 0; attempt < 180; attempt++) {
+        await new Promise(resolve => window.setTimeout(resolve, 5000));
+        const statusResponse = await fetch(`/api/generate/video/${encodeURIComponent(jobId)}`);
+        const statusData = await statusResponse.json();
+        if (!statusResponse.ok) throw new Error(statusData.error || "Could not read render status");
+        if (statusData.status === "completed") {
+          setVideoJobStatus("Completed · MP4 ready");
+          return;
+        }
+        if (statusData.status === "failed") throw new Error(String(statusData.error || "Video render failed"));
+        setVideoJobStatus(`Rendering · ${Number(statusData.progress || 0)}%`);
+      }
+      setVideoJobStatus("Rendering continues in background. Refresh project status later.");
     } catch (error) {
       setVideoJobStatus(error instanceof Error ? error.message : "Video request failed");
     }
@@ -193,6 +207,7 @@ export default function Home() {
             <button onClick={requestVoiceGeneration} disabled={!projects.length || voiceJobStatus === "Submitting..."} className="rounded-full border border-white/20 px-5 py-3 text-xs font-semibold text-white/75 disabled:opacity-40">Generate voice</button>
           </div>
           {videoJobStatus && <p className="mt-3 break-words text-xs text-white/55">Video: {videoJobStatus}</p>}
+          {videoJobStatus.startsWith("Completed") && <a className="mt-3 inline-flex rounded-full border border-[#b8f36b]/40 px-4 py-2 text-xs text-[#b8f36b]" href={`/api/generate/video/${videoJobStatus.match(/[a-f0-9]{32}/i)?.[0] || ""}/file`} target="_blank" rel="noreferrer">Open rendered MP4</a>}
           {voiceJobStatus && <p className="mt-2 break-words text-xs text-white/55">Voice: {voiceJobStatus}</p>}
           <p className="mt-5 text-xs text-white/35">AI generation is sent to the configured remote provider. A successful request does not guarantee that the provider has finished rendering or stored the media.</p>
         </div>}
