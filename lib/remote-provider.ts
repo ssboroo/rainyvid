@@ -98,7 +98,7 @@ export async function alignLyrics(input: {
   audio: File; lyrics: string; language?: string; model?: string;
 }): Promise<RemoteResult> {
   guard("SPEECH");
-  const endpoint = required("SPEECH_PROVIDER_URL").replace(/\\/$/, "").replace(/\\/v1\\/speech\\/synthesize$/, "/v1/lyrics/align");
+  const endpoint = required("SPEECH_PROVIDER_URL").replace(/\/$/, "").replace(/\/v1\/speech\/synthesize$/, "/v1/lyrics/align");
   const form = new FormData();
   form.set("audio", input.audio, input.audio.name || "audio.wav");
   form.set("lyrics", input.lyrics);
