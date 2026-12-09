@@ -17,7 +17,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Validate Python renderer syntax
-        run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py
+        run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py inference/speech/app.py inference/speech/lyrics.py
       - name: Build Blender CPU renderer image
         run: docker build -t rainyvid-code-renderer ./inference/code-renderer
       - name: Smoke test procedural 3D scene render
