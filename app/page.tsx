@@ -110,14 +110,19 @@ export default function Home() {
         body: JSON.stringify({
           prompt: [activePlan.creativeDirection, ...activePlan.beats.map(beat => beat.visualDirection)].join("\\n"),
           durationSeconds: project.durationSeconds, aspectRatio: project.aspectRatio,
-          language: project.language, projectType: project.type
+          language: project.language, projectType: project.type,
+          title: project.title,
+          beats: activePlan.beats.map(beat => ({
+            beat: beat.beat, purpose: beat.purpose,
+            visualDirection: beat.visualDirection, durationSeconds: beat.durationSeconds
+          }))
         })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Video provider request failed");
       const data = result.data || {};
       const jobId = data.job_id || data.id || data.request_id || "accepted";
-      setVideoJobStatus(`Request accepted · ${String(jobId)}`);
+      setVideoJobStatus(`Render queued · ${String(jobId)}`);
     } catch (error) {
       setVideoJobStatus(error instanceof Error ? error.message : "Video request failed");
     }
