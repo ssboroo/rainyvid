@@ -19,7 +19,7 @@ async function postJson(url: string, token: string | undefined, payload: unknown
   let data: unknown;
   try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 1000) }; }
   if (!response.ok) throw new Error(`Remote provider returned HTTP ${response.status}`);
-  return { provider: "configured-remote", status: response.status, data };
+  return { provider: process.env.VIDEO_PROVIDER || "configured-remote", status: response.status, data };
 }
 
 function guard(kind: "VIDEO" | "SPEECH") {
@@ -36,6 +36,20 @@ function guard(kind: "VIDEO" | "SPEECH") {
   }
   if (!Number.isFinite(estimatedCostUsd) || estimatedCostUsd < 0) throw new Error("Invalid provider cost configuration");
   assertProviderMayRun({ provider, estimatedCostUsd });
+}
+
+export async function getVideoJob(jobId: string): Promise<RemoteResult> {
+  const base = required("VIDEO_PROVIDER_STATUS_URL").replace(/\/$/, "");
+  const token = process.env.VIDEO_PROVIDER_API_KEY;
+  const response = await fetch(`${base}/${encodeURIComponent(jobId)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    signal: AbortSignal.timeout(15_000)
+  });
+  const raw = await response.text();
+  let data: unknown;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 1000) }; }
+  if (!response.ok) throw new Error(`Video worker returned HTTP ${response.status}`);
+  return { provider: process.env.VIDEO_PROVIDER || "configured-remote", status: response.status, data };
 }
 
 export async function submitVideoJob(input: {
