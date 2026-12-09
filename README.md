@@ -34,6 +34,10 @@ npm run desktop:pack
 
 The Windows installer bundles the desktop web app. The CPU renderer service must also be started or packaged with the desktop distribution; that packaging step is not yet complete.
 
+## Open-source integration engines
+
+See [the integration architecture](docs/OPEN_SOURCE_INTEGRATIONS.md) for HyperFrames motion-graphics rendering, Phrasync-compatible lyric timing, Reelwright-style story production, OpenChatCut-inspired audio timelines, and local FFmpeg mastering. These adapters are opt-in; HyperFrames requires Node.js 22.19+ and FFmpeg.
+
 ## Current implementation
 
 - Multilingual project setup and storyboard planning.
