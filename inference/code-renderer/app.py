@@ -1,13 +1,15 @@
 """RAINYVID procedural code-video renderer. CPU-only; no model weights or GPU."""
+import json
 import math
 import os
+import shutil
 import random
 import subprocess
 import threading
 import uuid
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -30,6 +32,13 @@ class Beat(BaseModel):
     visualDirection: str = Field(default="", max_length=1000)
     durationSeconds: int = Field(default=5, ge=1, le=20)
 
+class SceneDescription(BaseModel):
+    environment: Literal["auto", "mountains", "forest", "desert", "ocean", "city", "space"] = "auto"
+    camera_motion: Literal["dolly", "orbit", "pan", "crane", "static"] = "dolly"
+    time_of_day: Literal["dawn", "day", "sunset", "night"] = "sunset"
+    atmosphere: Literal["clear", "mist", "fog", "storm", "dust"] = "clear"
+    seed: int = Field(default=42, ge=0, le=2147483647)
+
 class RenderRequest(BaseModel):
     prompt: str = Field(min_length=8, max_length=8000)
     duration_seconds: int = Field(default=15, ge=3, le=120)
@@ -40,6 +49,7 @@ class RenderRequest(BaseModel):
     beats: list[Beat] = Field(default_factory=list, max_length=24)
     style: str = Field(default="cinematic", max_length=32)
     resolution: str = Field(default="720p", pattern="^(720p|1080p)$")
+    scene: SceneDescription = Field(default_factory=SceneDescription)
 
 def font(size: int, bold: bool = False):
     candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
@@ -133,6 +143,62 @@ def draw_frame(request: RenderRequest, frame: int, width: int, height: int, seed
     image = Image.alpha_composite(image, dark)
     return image.convert("RGB")
 
+def detect_environment(req: RenderRequest) -> str:
+    text = " ".join([req.prompt] + [b.visualDirection + " " + b.purpose + " " + b.beat for b in req.beats]).lower()
+    keywords = {
+        "mountains": ["mountain", "mountains", "уул", "уулс", "оргил", "хад"],
+        "forest": ["forest", "woods", "ой", "ойн", "мод", "тайга"],
+        "desert": ["desert", "dune", "sand", "цөл", "элс", "манхан"],
+        "ocean": ["ocean", "sea", "waves", "далай", "тэнгис", "давлагаа"],
+        "city": ["city", "urban", "street", "хот", "гудамж", "барилга"],
+        "space": ["space", "galaxy", "planet", "cosmos", "сансар", "гараг", "одод"]
+    }
+    for environment, terms in keywords.items():
+        if any(term in text for term in terms):
+            return environment
+    return "city"
+
+def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, height: int):
+    blender_bin = os.getenv("BLENDER_BIN", "blender")
+    executable = blender_bin if Path(blender_bin).is_file() else shutil.which(blender_bin)
+    if not executable:
+        raise RuntimeError("Blender CPU backend selected but Blender executable was not found. Set BLENDER_BIN.")
+    scene_data = req.scene.model_dump()
+    if scene_data["environment"] == "auto":
+        scene_data["environment"] = detect_environment(req)
+    payload = req.model_dump()
+    payload["scene"] = scene_data
+    payload["width"], payload["height"] = width, height
+    request_file = temp / "scene.json"
+    request_file.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    script = Path(__file__).with_name("blender_scene.py")
+    frames = req.duration_seconds * FPS
+    threads = max(1, min(64, int(os.getenv("RENDER_THREADS", "4"))))
+    with lock:
+        jobs[job_id].update(status="rendering", progress=3, engine="Blender Cycles CPU", environment=scene_data["environment"])
+    command = [
+        str(executable), "--background", "--factory-startup", "--threads", str(threads),
+        "--python-exit-code", "1", "--python", str(script), "--",
+        "--request", str(request_file), "--output", str(temp),
+        "--frames", str(frames), "--fps", str(FPS), "--threads", str(threads)
+    ]
+    result = subprocess.run(command, check=False, capture_output=True, text=True,
+                            timeout=max(900, req.duration_seconds * 120))
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "Blender exited with an unknown error")[-3000:]
+        raise RuntimeError("Blender CPU render failed: " + detail)
+    with lock:
+        jobs[job_id]["progress"] = 88
+    output = OUT / f"{job_id}.mp4"
+    subprocess.run([
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        "-framerate", str(FPS), "-start_number", "1",
+        "-i", str(temp / "frame_%04d.png"),
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)
+    ], check=True, timeout=max(180, req.duration_seconds * 45))
+    return output, scene_data["environment"]
+
 def render(job_id: str, req: RenderRequest):
     temp = OUT / f"{job_id}_frames"
     temp.mkdir(exist_ok=True)
@@ -140,6 +206,12 @@ def render(job_id: str, req: RenderRequest):
         sizes = {"720p": {"16:9": (1280,720), "9:16": (720,1280), "1:1": (960,960)}, "1080p": {"16:9": (1920,1080), "9:16": (1080,1920), "1:1": (1440,1440)}}
         width, height = sizes[req.resolution][req.aspect_ratio]
         total = req.duration_seconds * FPS
+        backend = os.getenv("VIDEO_RENDER_BACKEND", "pillow").lower()
+        if backend == "blender":
+            output, environment = render_blender(job_id, req, temp, width, height)
+            with lock:
+                jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", width=width, height=height, duration_seconds=req.duration_seconds, engine="Blender Cycles CPU", environment=environment)
+            return
         for frame in range(total):
             img = draw_frame(req, frame, width, height, int(job_id[:8], 16))
             img.save(temp / f"{frame:06d}.jpg", quality=88, optimize=False)
@@ -165,7 +237,14 @@ def render(job_id: str, req: RenderRequest):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "rainyvid-code-renderer", "gpu_required": False, "engine": "Pillow + NumPy + FFmpeg", "fps": FPS, "resolutions": ["720p", "1080p"]}
+    backend = os.getenv("VIDEO_RENDER_BACKEND", "pillow").lower()
+    blender_bin = os.getenv("BLENDER_BIN", "blender")
+    blender_path = blender_bin if Path(blender_bin).is_file() else shutil.which(blender_bin)
+    return {"ok": True, "service": "rainyvid-code-renderer", "gpu_required": False,
+            "backend": backend, "blender_available": bool(blender_path),
+            "engine": "Blender Cycles CPU + FFmpeg" if backend == "blender" else "Pillow + NumPy + FFmpeg",
+            "fps": FPS, "resolutions": ["720p", "1080p"],
+            "environments": ["mountains", "forest", "desert", "ocean", "city", "space"]}
 
 @app.post("/v1/video/jobs", status_code=202)
 def create_job(req: RenderRequest):
