@@ -16,6 +16,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+from hyperframes import render_hyperframes
+from pipeline import describe_pipeline
+from timeline import TimelineProject
 
 OUT = Path(os.getenv("VIDEO_OUTPUT_DIR", "/data/videos"))
 OUT.mkdir(parents=True, exist_ok=True)
@@ -39,6 +42,11 @@ class SceneDescription(BaseModel):
     atmosphere: Literal["clear", "mist", "fog", "storm", "dust"] = "clear"
     seed: int = Field(default=42, ge=0, le=2147483647)
 
+class LyricCue(BaseModel):
+    text: str = Field(min_length=1, max_length=240)
+    start: float = Field(ge=0, le=7200)
+    end: float = Field(gt=0, le=7200)
+
 class RenderRequest(BaseModel):
     prompt: str = Field(min_length=8, max_length=8000)
     duration_seconds: int = Field(default=15, ge=3, le=120)
@@ -47,6 +55,7 @@ class RenderRequest(BaseModel):
     project_type: str = Field(default="story", max_length=32)
     title: str = Field(default="RAINYVID", max_length=120)
     beats: list[Beat] = Field(default_factory=list, max_length=24)
+    lyrics: list[LyricCue] = Field(default_factory=list, max_length=500)
     style: str = Field(default="cinematic", max_length=32)
     resolution: str = Field(default="720p", pattern="^(720p|1080p)$")
     scene: SceneDescription = Field(default_factory=SceneDescription)
@@ -207,6 +216,12 @@ def render(job_id: str, req: RenderRequest):
         width, height = sizes[req.resolution][req.aspect_ratio]
         total = req.duration_seconds * FPS
         backend = os.getenv("VIDEO_RENDER_BACKEND", "pillow").lower()
+        if backend == "hyperframes":
+            output = OUT / f"{job_id}.mp4"
+            result = render_hyperframes(req.model_dump(), output, temp)
+            with lock:
+                jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", width=width, height=height, duration_seconds=req.duration_seconds, engine=result["engine"])
+            return
         if backend == "blender":
             output, environment = render_blender(job_id, req, temp, width, height)
             with lock:
@@ -240,11 +255,16 @@ def health():
     backend = os.getenv("VIDEO_RENDER_BACKEND", "pillow").lower()
     blender_bin = os.getenv("BLENDER_BIN", "blender")
     blender_path = blender_bin if Path(blender_bin).is_file() else shutil.which(blender_bin)
+    hyperframes_bin = os.getenv("HYPERFRAMES_BIN") or shutil.which("hyperframes") or shutil.which("npx")
+    engines = {"hyperframes": "HyperFrames HTML/CSS + Chromium software + FFmpeg",
+               "blender": "Blender Cycles CPU + FFmpeg", "pillow": "Pillow + NumPy + FFmpeg"}
     return {"ok": True, "service": "rainyvid-code-renderer", "gpu_required": False,
             "backend": backend, "blender_available": bool(blender_path),
-            "engine": "Blender Cycles CPU + FFmpeg" if backend == "blender" else "Pillow + NumPy + FFmpeg",
+            "hyperframes_available": bool(hyperframes_bin),
+            "engine": engines.get(backend, "Unknown renderer backend"),
             "fps": FPS, "resolutions": ["720p", "1080p"],
-            "environments": ["mountains", "forest", "desert", "ocean", "city", "space"]}
+            "environments": ["mountains", "forest", "desert", "ocean", "city", "space"],
+            "integrations": ["hyperframes", "phrasync-compatible-lyrics", "reelwright-style-pipeline", "openchatcut-inspired-timeline", "ffmpeg"]}
 
 @app.post("/v1/video/jobs", status_code=202)
 def create_job(req: RenderRequest):
@@ -268,3 +288,14 @@ def get_video(job_id: str):
     if not path.exists():
         raise HTTPException(404, "Video not ready")
     return FileResponse(path, media_type="video/mp4", filename=f"rainyvid-{job_id}.mp4")
+
+
+@app.get("/v1/pipeline")
+def pipeline_info():
+    return {"stages": describe_pipeline(), "available_engines": ["hyperframes", "blender", "pillow"], "gpu_required": False}
+
+@app.post("/v1/timeline/validate")
+def validate_timeline(project: TimelineProject):
+    clips = [(track.kind, clip.id) for track in project.tracks for clip in track.clips]
+    return {"ok": True, "duration": project.duration, "track_count": len(project.tracks),
+            "clip_count": len(clips), "tracks": [{"id": t.id, "kind": t.kind, "muted": t.muted, "clips": len(t.clips)} for t in project.tracks]}
