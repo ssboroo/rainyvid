@@ -10,7 +10,7 @@ const beatSchema = z.object({
 });
 const schema = z.object({
   prompt: z.string().trim().min(8).max(8000),
-  durationSeconds: z.number().int().min(1).max(600),
+  durationSeconds: z.number().int().min(3).max(120),
   aspectRatio: z.enum(["16:9", "9:16", "1:1"]),
   language: z.string().min(2).max(48),
   projectType: z.enum(["story", "music", "lyrics", "short", "documentary", "explainer", "advert", "visualizer"]),
