@@ -72,6 +72,8 @@ export default function Home() {
   const [activePlan, setActivePlan] = useState<StoryboardPlan | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [formError, setFormError] = useState("");
+  const [videoJobStatus, setVideoJobStatus] = useState("");
+  const [voiceJobStatus, setVoiceJobStatus] = useState("");
   const t = copy[locale];
   const selected = useMemo(() => VIDEO_TYPES.find(v => v.id === kind)!, [kind]);
 
@@ -86,6 +88,8 @@ export default function Home() {
       if (!response.ok) throw new Error(data.error || "Could not create storyboard");
       setProjects(current => [project, ...current]);
       setActivePlan(data.plan as StoryboardPlan);
+      setVideoJobStatus("");
+      setVoiceJobStatus("");
       setShowForm(false);
       setTitle("");
       setIdea("");
@@ -93,6 +97,47 @@ export default function Home() {
       setFormError(error instanceof Error ? error.message : "Something went wrong");
     } finally {
       setIsCreating(false);
+    }
+  }
+
+  async function requestVideoInference() {
+    const project = projects[0];
+    if (!activePlan || !project || videoJobStatus === "Submitting...") return;
+    setVideoJobStatus("Submitting...");
+    try {
+      const response = await fetch("/api/generate/video", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: [activePlan.creativeDirection, ...activePlan.beats.map(beat => beat.visualDirection)].join("\\n"),
+          durationSeconds: project.durationSeconds, aspectRatio: project.aspectRatio,
+          language: project.language, projectType: project.type
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Video provider request failed");
+      const data = result.data || {};
+      const jobId = data.job_id || data.id || data.request_id || "accepted";
+      setVideoJobStatus(`Request accepted · ${String(jobId)}`);
+    } catch (error) {
+      setVideoJobStatus(error instanceof Error ? error.message : "Video request failed");
+    }
+  }
+
+  async function requestVoiceGeneration() {
+    if (!activePlan || voiceJobStatus === "Submitting...") return;
+    setVoiceJobStatus("Submitting...");
+    try {
+      const narration = activePlan.beats.map((beat, index) => `Scene ${index + 1}. ${beat.purpose}`).join(" ");
+      const response = await fetch("/api/generate/speech", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: narration, language: projects[0]?.language || "Mongolian", format: "mp3" })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Speech provider request failed");
+      const data = result.data || {};
+      setVoiceJobStatus(`Speech request completed · ${String(data.audio_url || data.url || data.id || "provider response received")}`);
+    } catch (error) {
+      setVoiceJobStatus(error instanceof Error ? error.message : "Speech request failed");
     }
   }
 
@@ -138,7 +183,13 @@ export default function Home() {
           <div className="flex flex-wrap items-center justify-between gap-3"><div><div className="text-[10px] tracking-[.2em] text-[#b8f36b]">DIRECTOR&apos;S STORYBOARD</div><h3 className="mt-2 text-xl font-semibold">{activePlan.projectTitle}</h3></div><span className="rounded-full border border-[#b8f36b]/30 px-3 py-1 text-[10px] text-[#b8f36b]">PLAN READY · {activePlan.totalDurationSeconds}s</span></div>
           <p className="mt-4 max-w-3xl text-sm leading-6 text-white/55">{activePlan.creativeDirection}</p>
           <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{activePlan.beats.map((beat,index)=><article key={beat.beat} className="rounded-xl border border-white/10 bg-black/20 p-4"><div className="flex justify-between text-[10px] text-white/35"><span>SCENE 0{index+1}</span><span>{beat.durationSeconds}s</span></div><h4 className="mt-3 font-medium">{beat.beat}</h4><p className="mt-2 text-xs leading-5 text-white/45">{beat.purpose}</p><p className="mt-3 border-t border-white/10 pt-3 text-xs leading-5 text-white/35">{beat.visualDirection}</p></article>)}</div>
-          <p className="mt-5 text-xs text-white/35">Pre-production only: this storyboard is not a rendered AI video. Remote video inference is not connected yet.</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button onClick={requestVideoInference} disabled={!projects.length || videoJobStatus === "Submitting..."} className="rounded-full bg-[#b8f36b] px-5 py-3 text-xs font-bold text-[#10140c] disabled:opacity-40">Generate AI video</button>
+            <button onClick={requestVoiceGeneration} disabled={!projects.length || voiceJobStatus === "Submitting..."} className="rounded-full border border-white/20 px-5 py-3 text-xs font-semibold text-white/75 disabled:opacity-40">Generate voice</button>
+          </div>
+          {videoJobStatus && <p className="mt-3 break-words text-xs text-white/55">Video: {videoJobStatus}</p>}
+          {voiceJobStatus && <p className="mt-2 break-words text-xs text-white/55">Voice: {voiceJobStatus}</p>}
+          <p className="mt-5 text-xs text-white/35">AI generation is sent to the configured remote provider. A successful request does not guarantee that the provider has finished rendering or stored the media.</p>
         </div>}
       </section>
 
