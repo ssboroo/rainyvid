@@ -117,7 +117,7 @@ async def align_lyrics(
             "ok": True, "engine": "faster-whisper-cpu-int8 + monotonic-fuzzy-lyrics-match",
             "language": info.language, "language_probability": round(info.language_probability, 3),
             "model": model, "review_required": any(line["needs_review"] for line in output_lines),
-            "lines": output_lines, "words": matched, "lrc": "\\n".join(lrc_lines),
+            "lines": output_lines, "words": matched, "lrc": "\n".join(lrc_lines),
             "transcript_word_count": len(transcript_words),
             "matched_lyric_word_count": len(matched)
         }
