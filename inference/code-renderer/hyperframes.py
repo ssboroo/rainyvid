@@ -61,7 +61,13 @@ def render_hyperframes(request: dict[str, Any], output: Path, workdir: Path) -> 
     workdir.mkdir(parents=True, exist_ok=True)
     (workdir / "index.html").write_text(build_composition(request), encoding="utf-8")
     output.parent.mkdir(parents=True, exist_ok=True)
-    resolution = "720p" if request.get("resolution", "720p") == "720p" else "1080p"
+    ratio = request.get("aspect_ratio", "16:9")
+    if ratio == "9:16":
+        resolution = "portrait"
+    elif ratio == "1:1":
+        resolution = "square"
+    else:
+        resolution = "720p" if request.get("resolution", "720p") == "720p" else "landscape"
     command = _command(["render", str(workdir), "--output", str(output), "--fps", "24", "--quality", os.getenv("HYPERFRAMES_QUALITY", "standard"), "--resolution", resolution])
     env = os.environ.copy()
     env.update({"LIBGL_ALWAYS_SOFTWARE": "1", "ANGLE_DEFAULT_PLATFORM": "swiftshader"})
