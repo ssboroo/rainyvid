@@ -1,0 +1,39 @@
+services:
+  video:
+    build:
+      context: ./video
+    ports:
+      - "8101:8101"
+    environment:
+      MODEL_ID: Wan-AI/Wan2.1-T2V-1.3B-Diffusers
+      VIDEO_OUTPUT_DIR: /data/videos
+      HF_HOME: /models/huggingface
+    volumes:
+      - model-cache:/models
+      - video-data:/data/videos
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  speech:
+    build:
+      context: ./speech
+    ports:
+      - "8102:8102"
+    environment:
+      AUDIO_OUTPUT_DIR: /data/audio
+      HF_HOME: /models/huggingface
+    volumes:
+      - model-cache:/models
+      - audio-data:/data/audio
+    restart: unless-stopped
+
+volumes:
+  model-cache:
+  video-data:
+  audio-data:
