@@ -2,6 +2,13 @@ import { assertProviderMayRun } from "@/lib/provider-policy";
 
 type RemoteResult = { provider: string; status: number; data: unknown };
 type VideoBeat = { beat: string; purpose: string; visualDirection: string; durationSeconds: number };
+type VideoScene = {
+  environment?: "auto" | "mountains" | "forest" | "desert" | "ocean" | "city" | "space";
+  cameraMotion?: "dolly" | "orbit" | "pan" | "crane" | "static";
+  timeOfDay?: "dawn" | "day" | "sunset" | "night";
+  atmosphere?: "clear" | "mist" | "fog" | "storm" | "dust";
+  seed?: number;
+};
 
 function required(name: string): string {
   const value = process.env[name];
@@ -53,7 +60,7 @@ export async function getVideoJob(jobId: string): Promise<RemoteResult> {
 
 export async function submitVideoJob(input: {
   prompt: string; durationSeconds: number; aspectRatio: string; language: string; projectType: string;
-  title?: string; beats?: VideoBeat[]; resolution?: "720p" | "1080p";
+  title?: string; beats?: VideoBeat[]; resolution?: "720p" | "1080p"; scene?: VideoScene;
 }): Promise<RemoteResult> {
   guard("VIDEO");
   return postJson(required("VIDEO_PROVIDER_URL"), process.env.VIDEO_PROVIDER_API_KEY, {
@@ -64,7 +71,14 @@ export async function submitVideoJob(input: {
     project_type: input.projectType,
     title: input.title,
     beats: input.beats,
-    resolution: input.resolution || "720p"
+    resolution: input.resolution || "720p",
+    scene: input.scene ? {
+      environment: input.scene.environment || "auto",
+      camera_motion: input.scene.cameraMotion || "dolly",
+      time_of_day: input.scene.timeOfDay || "sunset",
+      atmosphere: input.scene.atmosphere || "clear",
+      seed: input.scene.seed === undefined ? 42 : input.scene.seed
+    } : undefined
   }, process.env.VIDEO_PROVIDER || "configured-remote");
 }
 
