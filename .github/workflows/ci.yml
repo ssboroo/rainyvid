@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Validate Python renderer syntax
+        run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
