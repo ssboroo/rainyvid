@@ -6,11 +6,13 @@ import numpy as np
 import soundfile as sf
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field\nfrom lyrics import router as lyrics_router
+from pydantic import BaseModel, Field
+from lyrics import router as lyrics_router
 
 OUTPUT_DIR = Path(os.getenv("AUDIO_OUTPUT_DIR", "/data/audio"))
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-app = FastAPI(title="RAINYVID Open Speech and Lyrics Worker", version="0.2.0")\napp.include_router(lyrics_router)
+app = FastAPI(title="RAINYVID Open Speech and Lyrics Worker", version="0.2.0")
+app.include_router(lyrics_router)
 kokoro_pipelines = {}
 mongolian_synth = None
 mongolian_speaker = None
