@@ -1,6 +1,7 @@
 import { assertProviderMayRun } from "@/lib/provider-policy";
 
 type RemoteResult = { provider: string; status: number; data: unknown };
+type VideoBeat = { beat: string; purpose: string; visualDirection: string; durationSeconds: number };
 
 function required(name: string): string {
   const value = process.env[name];
@@ -8,7 +9,7 @@ function required(name: string): string {
   return value;
 }
 
-async function postJson(url: string, token: string | undefined, payload: unknown): Promise<RemoteResult> {
+async function postJson(url: string, token: string | undefined, payload: unknown, provider: string): Promise<RemoteResult> {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -19,16 +20,14 @@ async function postJson(url: string, token: string | undefined, payload: unknown
   let data: unknown;
   try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 1000) }; }
   if (!response.ok) throw new Error(`Remote provider returned HTTP ${response.status}`);
-  return { provider: process.env.VIDEO_PROVIDER || "configured-remote", status: response.status, data };
+  return { provider, status: response.status, data };
 }
 
 function guard(kind: "VIDEO" | "SPEECH") {
   const provider = required(`${kind}_PROVIDER`);
   const costClass = process.env[`${kind}_PROVIDER_COST_CLASS`];
   const rawCost = process.env[`${kind}_PROVIDER_ESTIMATED_COST_USD`];
-  if (costClass !== "free" && costClass !== "paid") {
-    throw new Error(`${kind}_PROVIDER_COST_CLASS must explicitly be free or paid`);
-  }
+  if (costClass !== "free" && costClass !== "paid") throw new Error(`${kind}_PROVIDER_COST_CLASS must explicitly be free or paid`);
   const estimatedCostUsd = Number(rawCost);
   if (costClass === "free" && rawCost !== "0") throw new Error("Free providers must explicitly set estimated cost to 0");
   if (costClass === "paid" && (!rawCost || !Number.isFinite(estimatedCostUsd) || estimatedCostUsd <= 0)) {
@@ -54,6 +53,7 @@ export async function getVideoJob(jobId: string): Promise<RemoteResult> {
 
 export async function submitVideoJob(input: {
   prompt: string; durationSeconds: number; aspectRatio: string; language: string; projectType: string;
+  title?: string; beats?: VideoBeat[];
 }): Promise<RemoteResult> {
   guard("VIDEO");
   return postJson(required("VIDEO_PROVIDER_URL"), process.env.VIDEO_PROVIDER_API_KEY, {
@@ -61,8 +61,10 @@ export async function submitVideoJob(input: {
     duration_seconds: input.durationSeconds,
     aspect_ratio: input.aspectRatio,
     language: input.language,
-    project_type: input.projectType
-  });
+    project_type: input.projectType,
+    title: input.title,
+    beats: input.beats
+  }, process.env.VIDEO_PROVIDER || "configured-remote");
 }
 
 export async function synthesizeSpeech(input: {
@@ -70,10 +72,8 @@ export async function synthesizeSpeech(input: {
 }): Promise<RemoteResult> {
   guard("SPEECH");
   return postJson(required("SPEECH_PROVIDER_URL"), process.env.SPEECH_PROVIDER_API_KEY, {
-    input: input.text,
-    text: input.text,
-    language: input.language,
+    input: input.text, text: input.text, language: input.language,
     voice: input.voice || process.env.SPEECH_DEFAULT_VOICE || "default",
     format: input.format || "mp3"
-  });
+  }, process.env.SPEECH_PROVIDER || "configured-remote");
 }
