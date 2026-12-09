@@ -112,6 +112,7 @@ export default function Home() {
           durationSeconds: project.durationSeconds, aspectRatio: project.aspectRatio,
           language: project.language, projectType: project.type,
           title: project.title,
+          resolution: project.quality === "cinematic" ? "1080p" : "720p",
           beats: activePlan.beats.map(beat => ({
             beat: beat.beat, purpose: beat.purpose,
             visualDirection: beat.visualDirection, durationSeconds: beat.durationSeconds
