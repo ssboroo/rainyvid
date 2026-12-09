@@ -7,6 +7,10 @@ services:
     environment:
       VIDEO_OUTPUT_DIR: /data/videos
       RENDER_WORKERS: 1
+      VIDEO_RENDER_BACKEND: blender
+      BLENDER_BIN: /usr/bin/blender
+      RENDER_THREADS: 4
+      BLENDER_SAMPLES: 16
     volumes:
       - video-data:/data/videos
     # CPU-only by design: no GPU device reservation.
