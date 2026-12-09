@@ -1,0 +1,56 @@
+import { assertProviderMayRun } from "@/lib/provider-policy";
+
+type RemoteResult = { provider: string; status: number; data: unknown };
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`Missing server configuration: ${name}`);
+  return value;
+}
+
+async function postJson(url: string, token: string | undefined, payload: unknown): Promise<RemoteResult> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(60_000)
+  });
+  const raw = await response.text();
+  let data: unknown;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 1000) }; }
+  if (!response.ok) throw new Error(`Remote provider returned HTTP ${response.status}`);
+  return { provider: "configured-remote", status: response.status, data };
+}
+
+function guard(kind: "VIDEO" | "SPEECH") {
+  const provider = process.env[`${kind}_PROVIDER`] || "custom";
+  const estimatedCostUsd = Number(process.env[`${kind}_PROVIDER_ESTIMATED_COST_USD`] || 0);
+  if (!Number.isFinite(estimatedCostUsd) || estimatedCostUsd < 0) throw new Error("Invalid provider cost configuration");
+  assertProviderMayRun({ provider, estimatedCostUsd });
+}
+
+export async function submitVideoJob(input: {
+  prompt: string; durationSeconds: number; aspectRatio: string; language: string; projectType: string;
+}): Promise<RemoteResult> {
+  guard("VIDEO");
+  return postJson(required("VIDEO_PROVIDER_URL"), process.env.VIDEO_PROVIDER_API_KEY, {
+    prompt: input.prompt,
+    duration_seconds: input.durationSeconds,
+    aspect_ratio: input.aspectRatio,
+    language: input.language,
+    project_type: input.projectType
+  });
+}
+
+export async function synthesizeSpeech(input: {
+  text: string; language: string; voice?: string; format?: string;
+}): Promise<RemoteResult> {
+  guard("SPEECH");
+  return postJson(required("SPEECH_PROVIDER_URL"), process.env.SPEECH_PROVIDER_API_KEY, {
+    input: input.text,
+    text: input.text,
+    language: input.language,
+    voice: input.voice || process.env.SPEECH_DEFAULT_VOICE || "default",
+    format: input.format || "mp3"
+  });
+}
