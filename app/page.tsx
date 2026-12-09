@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { AudioLines, Clapperboard, Film, Globe2, Layers3, Music2, Plus, Sparkles, WandSparkles, Zap } from "lucide-react";
 import { VIDEO_TYPES, type ProjectInput, type VideoType } from "@/lib/video-types";
+import type { StoryboardPlan } from "@/lib/story-engine";
 
 const copy = {
   mn: {
@@ -68,15 +69,31 @@ export default function Home() {
   const [ratio, setRatio] = useState<ProjectInput["aspectRatio"]>("9:16");
   const [quality, setQuality] = useState<ProjectInput["quality"]>("free");
   const [projects, setProjects] = useState<ProjectInput[]>([]);
+  const [activePlan, setActivePlan] = useState<StoryboardPlan | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [formError, setFormError] = useState("");
   const t = copy[locale];
   const selected = useMemo(() => VIDEO_TYPES.find(v => v.id === kind)!, [kind]);
 
-  function createProject() {
-    if (!idea.trim()) return;
-    setProjects(current => [{ title: title.trim() || selected.title, type: kind, idea: idea.trim(), language, durationSeconds: duration, aspectRatio: ratio, quality }, ...current]);
-    setShowForm(false);
-    setTitle("");
-    setIdea("");
+  async function createProject() {
+    if (!idea.trim() || isCreating) return;
+    setIsCreating(true);
+    setFormError("");
+    const project: ProjectInput = { title: title.trim() || selected.title, type: kind, idea: idea.trim(), language, durationSeconds: duration, aspectRatio: ratio, quality };
+    try {
+      const response = await fetch("/api/storyboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(project) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not create storyboard");
+      setProjects(current => [project, ...current]);
+      setActivePlan(data.plan as StoryboardPlan);
+      setShowForm(false);
+      setTitle("");
+      setIdea("");
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Something went wrong");
+    } finally {
+      setIsCreating(false);
+    }
   }
 
   return (
@@ -117,6 +134,12 @@ export default function Home() {
       <section className="mx-auto mt-16 max-w-7xl rounded-3xl border border-white/10 bg-white/[.025] p-6 md:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4"><div><div className="text-[10px] tracking-[.2em] text-[#b8f36b]">{t.workspace}</div><h2 className="mt-2 text-2xl font-semibold">Projects <span className="text-white/30">({projects.length})</span></h2></div><button onClick={() => setShowForm(true)} className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2.5 text-xs hover:border-[#b8f36b]/50"><Plus size={14}/>{t.create}</button></div>
         {projects.length === 0 ? <div className="mt-8 rounded-2xl border border-dashed border-white/10 py-12 text-center text-sm text-white/35">{t.noProjects}</div> : <div className="mt-7 grid gap-3 md:grid-cols-2">{projects.map((p,i)=><article key={i} className="rounded-2xl border border-white/10 bg-black/20 p-5"><div className="flex justify-between text-xs text-white/35"><span>{p.type.toUpperCase()} · {p.durationSeconds}s · {p.aspectRatio}</span><span className="text-[#b8f36b]">{t.status}</span></div><h3 className="mt-3 text-lg font-medium">{p.title}</h3><p className="mt-2 line-clamp-2 text-sm text-white/45">{p.idea}</p><div className="mt-4 text-xs text-white/35">{p.language} · {p.quality}</div></article>)}</div>}
+        {activePlan && <div className="mt-8 rounded-2xl border border-[#b8f36b]/20 bg-[#b8f36b]/[.035] p-5 md:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><div className="text-[10px] tracking-[.2em] text-[#b8f36b]">DIRECTOR'S STORYBOARD</div><h3 className="mt-2 text-xl font-semibold">{activePlan.projectTitle}</h3></div><span className="rounded-full border border-[#b8f36b]/30 px-3 py-1 text-[10px] text-[#b8f36b]">PLAN READY · {activePlan.totalDurationSeconds}s</span></div>
+          <p className="mt-4 max-w-3xl text-sm leading-6 text-white/55">{activePlan.creativeDirection}</p>
+          <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{activePlan.beats.map((beat,index)=><article key={beat.beat} className="rounded-xl border border-white/10 bg-black/20 p-4"><div className="flex justify-between text-[10px] text-white/35"><span>SCENE 0{index+1}</span><span>{beat.durationSeconds}s</span></div><h4 className="mt-3 font-medium">{beat.beat}</h4><p className="mt-2 text-xs leading-5 text-white/45">{beat.purpose}</p><p className="mt-3 border-t border-white/10 pt-3 text-xs leading-5 text-white/35">{beat.visualDirection}</p></article>)}</div>
+          <p className="mt-5 text-xs text-white/35">Pre-production only: this storyboard is not a rendered AI video. Remote video inference is not connected yet.</p>
+        </div>}
       </section>
 
       <footer className="mx-auto mt-14 flex max-w-7xl flex-wrap justify-between gap-3 border-t border-white/10 pt-6 text-[11px] text-white/30"><span>© 2026 RAINYVID STUDIO</span><span>BUILT FOR STORIES THAT MATTER</span></footer>
@@ -133,7 +156,8 @@ export default function Home() {
           <label className="text-xs text-white/55">{t.quality}<select value={quality} onChange={e=>setQuality(e.target.value as ProjectInput["quality"])} className="mt-2 w-full rounded-xl border border-white/10 bg-[#171b24] px-4 py-3 text-sm text-white"><option value="free">{t.free}</option><option value="balanced">{t.balanced}</option><option value="cinematic">{t.cinematic}</option></select></label>
         </div>
         <div className="mt-6 rounded-xl border border-[#b8f36b]/15 bg-[#b8f36b]/[.05] p-4 text-xs leading-5 text-white/50">{t.providerNote}</div>
-        <button disabled={!idea.trim()} onClick={createProject} className="mt-6 w-full rounded-full bg-[#b8f36b] px-5 py-3.5 text-sm font-bold text-[#10140c] disabled:cursor-not-allowed disabled:opacity-40">{t.submit}</button>
+        {formError && <p role="alert" className="mt-3 text-xs text-red-300">{formError}</p>}
+        <button disabled={!idea.trim() || isCreating} onClick={createProject} className="mt-6 w-full rounded-full bg-[#b8f36b] px-5 py-3.5 text-sm font-bold text-[#10140c] disabled:cursor-not-allowed disabled:opacity-40">{isCreating ? "Building storyboard..." : t.submit}</button>
       </div></div>}
     </main>
   );
