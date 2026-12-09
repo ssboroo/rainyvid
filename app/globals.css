@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+:root { color-scheme: dark; --bg: #08090d; --panel: #101219; --line: #252936; --muted: #9298a8; --text: #f4f5f8; --accent: #b8f36b; }
+* { box-sizing: border-box; }
+html { min-height: 100%; background: var(--bg); }
+body { margin: 0; background: radial-gradient(ellipse at 72% -10%, rgba(124, 160, 86, .13), transparent 36%), var(--bg); color: var(--text); font-family: Arial, Helvetica, sans-serif; }
+button, input, textarea, select { font: inherit; }
+::selection { background: #b8f36b; color: #101219; }
