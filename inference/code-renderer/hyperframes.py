@@ -1,4 +1,4 @@
-"""HyperFrames HTML/CSS renderer adapter. Local CLI only; no cloud render or GPU flag."""
+"""HyperFrames HTML/CSS renderer adapter. Uses a timeline-free, seekable composition and local CLI."""
 from __future__ import annotations
 import html, os, shutil, subprocess
 from pathlib import Path
@@ -19,27 +19,38 @@ def _safe(value: Any, limit: int = 500) -> str:
 
 def build_composition(request: dict[str, Any]) -> str:
     duration = max(3, min(120, int(request.get("duration_seconds", 15))))
+    ratio = request.get("aspect_ratio", "16:9")
+    if ratio == "9:16":
+        width, height = 1080, 1920
+    elif ratio == "1:1":
+        width, height = 1080, 1080
+    elif request.get("resolution", "720p") == "720p":
+        width, height = 1280, 720
+    else:
+        width, height = 1920, 1080
     beats = request.get("beats") or [{"beat": request.get("title", "RAINYVID"), "purpose": request.get("prompt", ""), "visualDirection": request.get("prompt", ""), "durationSeconds": duration}]
     beats = beats[:24]
     total = sum(max(1, int(b.get("durationSeconds", 5))) for b in beats) or duration
     cursor, scenes = 0.0, []
     for index, beat in enumerate(beats):
         span = max(1, int(beat.get("durationSeconds", 5)))
-        start, end = cursor / total * duration, (cursor + span) / total * duration
+        start, clip_duration = cursor / total * duration, span / total * duration
         title = _safe(beat.get("beat") or request.get("title") or "Scene", 160)
         description = _safe(beat.get("visualDirection") or beat.get("purpose") or request.get("prompt", ""), 700)
         hue = (index * 43 + 205) % 360
-        scenes.append(f'<section class="scene" style="--hue:{hue};--start:{start:.3f}s;--span:{end-start:.3f}s"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="grain"></div><div class="copy"><div class="eyebrow">RAINYVID / {index+1:02d}</div><h1>{title}</h1><p>{description}</p></div></section>')
+        scenes.append(f'<section class="clip scene" data-start="{start:.3f}" data-duration="{clip_duration:.3f}" data-track-index="0" style="--hue:{hue};--start:{start:.3f}s;--span:{clip_duration:.3f}s"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="grain"></div><div class="copy"><div class="eyebrow">RAINYVID / {index+1:02d}</div><h1>{title}</h1><p>{description}</p></div></section>')
         cursor += span
     lyric_html = []
     for cue in (request.get("lyrics") or [])[:500]:
         text = _safe(cue.get("text", ""), 240)
         start = max(0.0, float(cue.get("start", 0)))
-        end = max(start + 0.1, float(cue.get("end", start + 2)))
-        lyric_html.append(f'<span class="lyric" style="--delay:{start:.3f}s;--span:{end-start:.3f}s">{text}</span>')
-    page = """<!doctype html><html lang="__LANG__" data-composition-id="rainyvid-main" data-duration="__DURATION__" data-fps="24">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+        end = max(start + 0.1, min(float(cue.get("end", start + 2)), duration))
+        if start >= duration:
+            continue
+        lyric_html.append(f'<span class="clip lyric" data-start="{start:.3f}" data-duration="{end-start:.3f}" data-track-index="1" style="--delay:{start:.3f}s;--span:{end-start:.3f}s">{text}</span>')
+    page = """<!doctype html><html lang="__LANG__"><head><meta charset="utf-8"><meta name="viewport" content="width=__WIDTH__,height=__HEIGHT__,initial-scale=1"><style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070d;color:#fff;font-family:Inter,Arial,sans-serif}
+#root{position:relative;width:100%;height:100%;overflow:hidden;background:#05070d}
 .scene{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 20% 20%,hsl(var(--hue) 55% 24% / .72),transparent 45%),linear-gradient(135deg,#070b14,#101b2b 55%,#07080d);animation:scene-in var(--span) ease both;animation-delay:var(--start)}
 .orb{position:absolute;border-radius:50%;filter:blur(2px);opacity:.45}.orb-a{width:42vw;height:42vw;right:-8vw;top:-15vw;background:radial-gradient(circle at 35% 35%,hsl(var(--hue) 85% 70%),transparent 65%);animation:float 16s ease-in-out infinite alternate}
 .orb-b{width:30vw;height:30vw;left:-8vw;bottom:-15vw;background:radial-gradient(circle,hsl(calc(var(--hue) + 70) 80% 60% / .6),transparent 70%);animation:float 21s ease-in-out infinite alternate-reverse}
@@ -51,11 +62,12 @@ h1{font-size:clamp(48px,7vw,132px);line-height:.98;letter-spacing:-.045em;margin
 @keyframes float{to{transform:translate3d(6vw,4vh,0) scale(1.12)}}
 @keyframes scene-in{0%{opacity:0}8%{opacity:1}90%{opacity:1}100%{opacity:0}}
 @keyframes lyric-show{0%{opacity:0;transform:translateY(12px)}12%{opacity:1;transform:translateY(0)}85%{opacity:1}100%{opacity:0}}
-</style></head><body>__SCENES____LYRICS__</body></html>"""
+</style></head><body><div id="root" data-composition-id="rainyvid-main" data-start="0" data-duration="__DURATION__" data-width="__WIDTH__" data-height="__HEIGHT__" data-no-timeline>__SCENES__<div class="lyrics">__LYRICS__</div></div></body></html>"""
     return (page.replace("__LANG__", _safe(request.get("language", "mn"), 20))
             .replace("__DURATION__", str(duration))
+            .replace("__WIDTH__", str(width)).replace("__HEIGHT__", str(height))
             .replace("__SCENES__", "\n".join(scenes))
-            .replace("__LYRICS__", '<div class="lyrics">' + "".join(lyric_html) + '</div>' if lyric_html else ""))
+            .replace("__LYRICS__", "".join(lyric_html)))
 
 def render_hyperframes(request: dict[str, Any], output: Path, workdir: Path) -> dict[str, Any]:
     workdir.mkdir(parents=True, exist_ok=True)
