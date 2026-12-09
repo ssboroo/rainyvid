@@ -39,6 +39,7 @@ class RenderRequest(BaseModel):
     title: str = Field(default="RAINYVID", max_length=120)
     beats: list[Beat] = Field(default_factory=list, max_length=24)
     style: str = Field(default="cinematic", max_length=32)
+    resolution: str = Field(default="720p", pattern="^(720p|1080p)$")
 
 def font(size: int, bold: bool = False):
     candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
@@ -136,7 +137,8 @@ def render(job_id: str, req: RenderRequest):
     temp = OUT / f"{job_id}_frames"
     temp.mkdir(exist_ok=True)
     try:
-        width, height = {"16:9": (1280,720), "9:16": (720,1280), "1:1": (960,960)}[req.aspect_ratio]
+        sizes = {"720p": {"16:9": (1280,720), "9:16": (720,1280), "1:1": (960,960)}, "1080p": {"16:9": (1920,1080), "9:16": (1080,1920), "1:1": (1440,1440)}}
+        width, height = sizes[req.resolution][req.aspect_ratio]
         total = req.duration_seconds * FPS
         for frame in range(total):
             img = draw_frame(req, frame, width, height, int(job_id[:8], 16))
@@ -163,7 +165,7 @@ def render(job_id: str, req: RenderRequest):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "rainyvid-code-renderer", "gpu_required": False, "engine": "Pillow + NumPy + FFmpeg", "fps": FPS}
+    return {"ok": True, "service": "rainyvid-code-renderer", "gpu_required": False, "engine": "Pillow + NumPy + FFmpeg", "fps": FPS, "resolutions": ["720p", "1080p"]}
 
 @app.post("/v1/video/jobs", status_code=202)
 def create_job(req: RenderRequest):
