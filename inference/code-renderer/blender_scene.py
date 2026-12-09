@@ -251,10 +251,6 @@ def setup_camera(frames, motion):
         look_at(cam,target)
         cam.keyframe_insert(data_path="location",frame=frame)
         cam.keyframe_insert(data_path="rotation_euler",frame=frame)
-    if cam.animation_data and cam.animation_data.action:
-        for fc in cam.animation_data.action.fcurves:
-            for kp in fc.keyframe_points:
-                kp.interpolation="BEZIER"
     return cam
 
 def main():
@@ -288,8 +284,15 @@ def main():
     scene.render.image_settings.color_mode="RGBA"
     scene.render.filepath=str(Path(args.output)/"frame_")
     scene.render.film_transparent=False
-    scene.view_settings.view_transform="AgX"
-    scene.view_settings.look="AgX - Medium High Contrast"
+    try:
+        scene.view_settings.view_transform="AgX"
+        scene.view_settings.look="AgX - Medium High Contrast"
+    except (TypeError, ValueError):
+        scene.view_settings.view_transform="Filmic"
+        try:
+            scene.view_settings.look="Medium High Contrast"
+        except (TypeError, ValueError):
+            pass
     scene.view_settings.exposure=0
     scene.view_settings.gamma=1
     scene.render.image_settings.color_depth="8"
