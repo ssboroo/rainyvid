@@ -45,3 +45,55 @@ The optional CPU speech service exposes `POST /v1/speech/synthesize` and returns
 - Job state is in memory; add PostgreSQL/Redis and object storage for production.
 - Put the services behind private networking or authenticated HTTPS before exposing them publicly.
 - "Free" here means no paid model API; the machine, electricity, hosting and storage can still cost money.
+
+## Blender 3D CPU backend
+
+The Docker video worker now uses Blender in headless mode with Cycles explicitly set to CPU. No CUDA, OptiX or GPU device is requested. The Docker image installs Blender and FFmpeg; the Blender scene script is `code-renderer/blender_scene.py`.
+
+Supported procedural environment kits:
+- `mountains`: layered rocky peaks and snow ridges.
+- `forest`: rolling terrain and procedural pine silhouettes/trees.
+- `desert`: sculpted dune mesh and scattered rock formations.
+- `ocean`: wave-shaped surface, moving wave-crest accents and ocean lighting.
+- `city`: procedural building blocks, glass towers and rooftop beacons.
+- `space`: star field, planet, ring and dark environment.
+
+The JSON scene contract accepts:
+```json
+{
+  "prompt": "A slow cinematic camera move through a misty pine forest at dawn",
+  "durationSeconds": 8,
+  "aspectRatio": "16:9",
+  "resolution": "720p",
+  "scene": {
+    "environment": "forest",
+    "cameraMotion": "dolly",
+    "timeOfDay": "dawn",
+    "atmosphere": "mist",
+    "seed": 42
+  }
+}
+```
+
+Allowed scene values:
+- environment: `auto | mountains | forest | desert | ocean | city | space`
+- cameraMotion: `dolly | orbit | pan | crane | static`
+- timeOfDay: `dawn | day | sunset | night`
+- atmosphere: `clear | mist | fog | storm | dust`
+
+When environment is `auto`, the worker infers a scene kit from English or Mongolian prompt/beat keywords. For deterministic previews, set a fixed seed. Render quality can be tuned with `BLENDER_SAMPLES` and CPU parallelism with `RENDER_THREADS`.
+
+### Run the Blender worker
+
+```bash
+cd inference
+docker compose build code-renderer
+docker compose up -d code-renderer
+docker compose logs -f code-renderer
+```
+
+Health reports the selected backend and whether the Blender executable is available. Set `BLENDER_BIN` to an absolute Blender executable path for a native host deployment. The Pillow renderer remains available by setting `VIDEO_RENDER_BACKEND=pillow`.
+
+### Performance and current limits
+
+Cycles CPU is substantially heavier than the previous Pillow preview renderer. Start with short 720p previews and 16 samples; raise samples and resolution after measuring the target CPU. 1080p is supported but may render slowly on laptop/desktop CPUs. The scene kits are procedural stylized 3D environments, not photorealistic scanned locations or human performances. Character rigs, full asset packs, audio timeline mixing, Windows-bundled Blender runtime and production installer validation remain future work.
