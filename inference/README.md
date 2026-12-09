@@ -1,50 +1,47 @@
-# RAINYVID open-model inference workers
+# RAINYVID inference and rendering workers
 
-This deployment keeps all model weights and inference on a separate cloud server. The Windows desktop only sends requests and receives media.
+The default video engine is the **CPU-only procedural Code Cinema renderer**. It uses Python, Pillow, NumPy and FFmpeg. It downloads no video model weights and requests no CUDA device. The optional speech worker uses CPU inference.
 
-## Selected open models
+## Start
 
-- Video: `Wan-AI/Wan2.1-T2V-1.3B-Diffusers` (Apache-2.0). First MVP is short 480p text-to-video, up to 5 seconds per job.
-- Multilingual speech: Kokoro 82M via the `kokoro` package (English, Spanish, French, Hindi, Italian, Portuguese, Japanese, Chinese).
-- Mongolian speech: `Bokhbat/mongolian-vits-tts` (Apache-2.0), using the model's published Coqui Synthesizer usage.
-
-Wan is the smallest official Wan2.1 text-to-video checkpoint. It still needs a CUDA GPU; budget a remote GPU with at least 16 GB VRAM for a reliable first deployment. Do not install the video weights on the end user's Windows PC.
-
-## Start on a dedicated NVIDIA cloud GPU host
-
-Requirements: Linux x86_64, NVIDIA driver with Container Toolkit, Docker Compose plugin, and at least 16 GB GPU VRAM. The speech service can run on CPU.
+Requirements: Docker Engine + Docker Compose. No NVIDIA driver or GPU runtime is required.
 
 ```bash
 cd inference
 docker compose up --build -d
-docker compose logs -f video speech
+docker compose logs -f code-renderer speech
 ```
 
-First startup downloads the Wan model and TTS weights into the persistent `model-cache` volume. Video generation is asynchronous; TTS returns a WAV URL.
+The first speech startup downloads the selected speech model weights. The video renderer has no model download.
 
-## RAINYVID web server environment
+## Video engine
 
-Set these server-side values (never expose them as NEXT_PUBLIC variables):
+- Worker: `code-renderer`
+- Health: `GET /health`
+- Submit: `POST /v1/video/jobs`
+- Poll: `GET /v1/jobs/{job_id}`
+- MP4: `GET /v1/videos/{job_id}`
+
+Set RAINYVID web server environment:
 
 ```env
-VIDEO_PROVIDER=wan2.1-1.3b
-VIDEO_PROVIDER_URL=http://YOUR_GPU_HOST:8101/v1/video/jobs
-VIDEO_PROVIDER_COST_CLASS=paid
-VIDEO_PROVIDER_ESTIMATED_COST_USD=0.001
+VIDEO_PROVIDER=rainyvid-code-renderer
+VIDEO_PROVIDER_URL=http://127.0.0.1:8101/v1/video/jobs
+VIDEO_PROVIDER_STATUS_URL=http://127.0.0.1:8101/v1/jobs
+VIDEO_PROVIDER_COST_CLASS=free
+VIDEO_PROVIDER_ESTIMATED_COST_USD=0
 VIDEO_PROVIDER_ALLOW_PAID=false
-
-SPEECH_PROVIDER=kokoro-mongolian-vits
-SPEECH_PROVIDER_URL=http://YOUR_SPEECH_HOST:8102/v1/speech/synthesize
-SPEECH_PROVIDER_COST_CLASS=free
-SPEECH_PROVIDER_ESTIMATED_COST_USD=0
 ```
 
-The video worker uses a GPU server and therefore has an infrastructure cost even though the model weights are open source. Keep `VIDEO_PROVIDER_ALLOW_PAID=false` until the operator approves a real GPU budget and configures an accurate cost estimate. If the GPU is hosted on a separate machine, expose the API only behind HTTPS and authentication/firewall rules; do not publish unauthenticated ports.
+This is procedural motion graphics, not text-to-video AI. It creates cinematic atmospheric environments, parallax skyline, particles, light rays, title cards, scene captions and H.264 MP4. It is a base engine that can be expanded with authored 2.5D/3D sets, character rigs, camera paths, compositing and sound design. It does not invent photorealistic actors or natural footage from text.
 
-## Important limits
+## Speech
 
-- The initial Wan endpoint accepts 1–5 seconds at 480p. It is not yet a complete long-form movie pipeline.
-- Video job state is in process memory and resets if the worker restarts. Add Redis/PostgreSQL and object storage before production multi-user deployment.
-- TTS output is WAV. MP3/OGG transcoding and persistent object storage are follow-up tasks.
-- Kokoro does not include Mongolian; Mongolian requests use the separate VITS model.
-- Open weights do not mean free compute. A public free GPU service with unlimited availability is not guaranteed.
+The optional CPU speech service exposes `POST /v1/speech/synthesize` and returns a WAV file URL. Kokoro supports several languages; Mongolian uses the separate VITS model. Actual supported voice/language availability depends on the selected checkpoint.
+
+## Production notes
+
+- CPU rendering is compute-intensive. Start with one worker and short previews.
+- Job state is in memory; add PostgreSQL/Redis and object storage for production.
+- Put the services behind private networking or authenticated HTTPS before exposing them publicly.
+- "Free" here means no paid model API; the machine, electricity, hosting and storage can still cost money.
