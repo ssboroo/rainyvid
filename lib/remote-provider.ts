@@ -2,6 +2,7 @@ import { assertProviderMayRun } from "@/lib/provider-policy";
 
 type RemoteResult = { provider: string; status: number; data: unknown };
 type VideoBeat = { beat: string; purpose: string; visualDirection: string; durationSeconds: number };
+type VideoLyric = { text: string; start: number; end: number };
 type VideoScene = {
   environment?: "auto" | "mountains" | "forest" | "desert" | "ocean" | "city" | "space";
   cameraMotion?: "dolly" | "orbit" | "pan" | "crane" | "static";
@@ -60,7 +61,7 @@ export async function getVideoJob(jobId: string): Promise<RemoteResult> {
 
 export async function submitVideoJob(input: {
   prompt: string; durationSeconds: number; aspectRatio: string; language: string; projectType: string;
-  title?: string; beats?: VideoBeat[]; resolution?: "720p" | "1080p"; scene?: VideoScene;
+  title?: string; beats?: VideoBeat[]; lyrics?: VideoLyric[]; resolution?: "720p" | "1080p"; scene?: VideoScene;
 }): Promise<RemoteResult> {
   guard("VIDEO");
   return postJson(required("VIDEO_PROVIDER_URL"), process.env.VIDEO_PROVIDER_API_KEY, {
@@ -71,6 +72,7 @@ export async function submitVideoJob(input: {
     project_type: input.projectType,
     title: input.title,
     beats: input.beats,
+    lyrics: input.lyrics,
     resolution: input.resolution || "720p",
     scene: input.scene ? {
       environment: input.scene.environment || "auto",
