@@ -5,6 +5,7 @@ import os
 import shutil
 import random
 import subprocess
+import tempfile
 import threading
 import uuid
 from pathlib import Path
@@ -13,12 +14,12 @@ from typing import Any, Literal
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from hyperframes import render_hyperframes
 from pipeline import describe_pipeline
-from timeline import TimelineProject
+from timeline import TimelineProject, mix_audio_tracks
 
 OUT = Path(os.getenv("VIDEO_OUTPUT_DIR", "/data/videos"))
 OUT.mkdir(parents=True, exist_ok=True)
@@ -299,3 +300,64 @@ def validate_timeline(project: TimelineProject):
     clips = [(track.kind, clip.id) for track in project.tracks for clip in track.clips]
     return {"ok": True, "duration": project.duration, "track_count": len(project.tracks),
             "clip_count": len(clips), "tracks": [{"id": t.id, "kind": t.kind, "muted": t.muted, "clips": len(t.clips)} for t in project.tracks]}
+
+@app.post("/v1/timeline/mix")
+async def mix_timeline(project_json: str = Form(...), assets: list[UploadFile] = File(...)):
+    if len(project_json) > 1_000_000 or len(assets) > 64:
+        raise HTTPException(413, "Timeline payload or asset count exceeds the limit")
+    try:
+        project = TimelineProject.model_validate_json(project_json)
+    except Exception as exc:
+        raise HTTPException(400, f"Invalid timeline project: {str(exc)[:500]}")
+    output = OUT / f"{uuid.uuid4().hex}_timeline_mix.m4a"
+    with tempfile.TemporaryDirectory(prefix="timeline_", dir=OUT) as temp_dir:
+        temp = Path(temp_dir)
+        uploaded = {}
+        for item in assets:
+            filename = Path(item.filename or "").name
+            if not filename or filename in uploaded:
+                raise HTTPException(400, "Audio asset filenames must be unique and non-empty")
+            target = temp / filename
+            data = await item.read()
+            if len(data) > 100 * 1024 * 1024:
+                raise HTTPException(413, f"Audio asset too large: {filename}")
+            target.write_bytes(data)
+            uploaded[filename] = target
+        for track in project.tracks:
+            for clip in track.clips:
+                filename = Path(clip.asset).name
+                if filename not in uploaded or clip.asset != filename:
+                    raise HTTPException(400, f"Timeline asset was not uploaded: {filename}")
+                clip.asset = str(uploaded[filename])
+        try:
+            mix_audio_tracks(project, output)
+        except Exception as exc:
+            raise HTTPException(422, f"Audio timeline mix failed: {str(exc)[:700]}")
+    return FileResponse(output, media_type="audio/mp4", filename="rainyvid-timeline-mix.m4a")
+
+@app.post("/v1/videos/{job_id}/master")
+async def master_video(job_id: str, audio: UploadFile = File(...)):
+    if not job_id.isalnum() or len(job_id) != 32:
+        raise HTTPException(400, "Invalid render job id")
+    source = OUT / f"{job_id}.mp4"
+    if not source.is_file():
+        raise HTTPException(404, "Rendered video not found")
+    data = await audio.read()
+    if not data or len(data) > 200 * 1024 * 1024:
+        raise HTTPException(413, "Audio file is empty or exceeds 200 MB")
+    with tempfile.NamedTemporaryFile(prefix="master_audio_", suffix=".audio", dir=OUT, delete=False) as handle:
+        handle.write(data)
+        audio_path = Path(handle.name)
+    output = OUT / f"{job_id}_master.mp4"
+    try:
+        subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                        "-i", str(source), "-i", str(audio_path),
+                        "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+                        "-c:a", "aac", "-b:a", "192k", "-af", "apad",
+                        "-shortest", "-movflags", "+faststart", str(output)],
+                       check=True, timeout=900)
+    except Exception as exc:
+        raise HTTPException(422, f"Final audio/video master failed: {str(exc)[:700]}")
+    finally:
+        audio_path.unlink(missing_ok=True)
+    return FileResponse(output, media_type="video/mp4", filename=f"rainyvid-{job_id}-master.mp4")
