@@ -23,8 +23,17 @@ async function postJson(url: string, token: string | undefined, payload: unknown
 }
 
 function guard(kind: "VIDEO" | "SPEECH") {
-  const provider = process.env[`${kind}_PROVIDER`] || "custom";
-  const estimatedCostUsd = Number(process.env[`${kind}_PROVIDER_ESTIMATED_COST_USD`] || 0);
+  const provider = required(`${kind}_PROVIDER`);
+  const costClass = process.env[`${kind}_PROVIDER_COST_CLASS`];
+  const rawCost = process.env[`${kind}_PROVIDER_ESTIMATED_COST_USD`];
+  if (costClass !== "free" && costClass !== "paid") {
+    throw new Error(`${kind}_PROVIDER_COST_CLASS must explicitly be free or paid`);
+  }
+  const estimatedCostUsd = Number(rawCost);
+  if (costClass === "free" && rawCost !== "0") throw new Error("Free providers must explicitly set estimated cost to 0");
+  if (costClass === "paid" && (!rawCost || !Number.isFinite(estimatedCostUsd) || estimatedCostUsd <= 0)) {
+    throw new Error("Paid providers require a positive estimated cost");
+  }
   if (!Number.isFinite(estimatedCostUsd) || estimatedCostUsd < 0) throw new Error("Invalid provider cost configuration");
   assertProviderMayRun({ provider, estimatedCostUsd });
 }
