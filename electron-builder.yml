@@ -1,0 +1,22 @@
+appId: studio.rainyvid.desktop
+productName: RAINYVID
+directories:
+  output: release
+files:
+  - desktop/main.cjs
+extraResources:
+  - from: .next/standalone
+    to: app
+  - from: .next/static
+    to: app/.next/static
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
