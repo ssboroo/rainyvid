@@ -18,6 +18,17 @@ jobs:
         run: npm install
       - name: Validate Python renderer syntax
         run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py
+      - name: Build Blender CPU renderer image
+        run: docker build -t rainyvid-code-renderer ./inference/code-renderer
+      - name: Smoke test procedural 3D scene render
+        shell: bash
+        run: |
+          mkdir -p /tmp/rainyvid-blender-smoke/output
+          cat > /tmp/rainyvid-blender-smoke/scene.json <<'JSON'
+          {"prompt":"A cinematic mountain landscape at dawn","duration_seconds":3,"aspect_ratio":"16:9","resolution":"720p","scene":{"environment":"mountains","camera_motion":"dolly","time_of_day":"dawn","atmosphere":"clear","seed":42},"width":320,"height":180}
+          JSON
+          docker run --rm -v /tmp/rainyvid-blender-smoke:/tmp/smoke rainyvid-code-renderer blender --background --factory-startup --threads 2 --python-exit-code 1 --python /app/blender_scene.py -- --request /tmp/smoke/scene.json --output /tmp/smoke/output --frames 1 --fps 24 --threads 2
+          test -s /tmp/rainyvid-blender-smoke/output/frame_0001.png
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
