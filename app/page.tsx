@@ -130,7 +130,7 @@ export default function Home() {
         const statusData = await statusResponse.json();
         if (!statusResponse.ok) throw new Error(statusData.error || "Could not read render status");
         if (statusData.status === "completed") {
-          setVideoJobStatus("Completed · MP4 ready");
+          setVideoJobStatus(`Completed · MP4 ready · ${jobId}`);
           return;
         }
         if (statusData.status === "failed") throw new Error(String(statusData.error || "Video render failed"));
