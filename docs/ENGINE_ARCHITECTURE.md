@@ -48,6 +48,6 @@ Timeline tracks: music, ambience, spot effects, narration and subtitles. FFmpeg 
 8. Clean Windows install, offline startup, renderer health, render, cancel, export and uninstall pass.
 
 ## Current implementation status
-Implemented: CPU procedural renderer, asynchronous jobs, FFmpeg MP4 output, and 720p/1080p output profiles. The Cinematic quality option selects 1080p.
+Implemented: asynchronous CPU rendering jobs, Pillow preview backend, a Blender headless Cycles CPU backend, JSON scene controls, six procedural 3D environment kits, animated camera keyframes, basic atmosphere and lighting, a compositor glow pass, FFmpeg H.264 output, and 720p/1080p profiles. The Docker worker selects Blender by default; native deployments can set BLENDER_BIN. Cinematic quality selects 1080p.
 
-Not yet implemented: Blender scene backend, full environment asset library, rigged characters, production compositing, OCIO grade pipeline, multi-track audio/subtitle mixer, bundled Windows renderer runtime and clean-machine installer acceptance. These are separate engineering milestones, not existing features.
+Not yet implemented or validated: character armatures and naturalistic motion, production-grade physically based asset packs, full OCIO configuration/LUT management, multi-track audio/subtitle mixer, bundled Blender runtime inside the Windows installer, clean-machine Windows packaging, and full end-to-end render acceptance. The 3D environments are procedural/stylized, not photorealistic scanned locations.
