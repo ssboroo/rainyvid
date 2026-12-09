@@ -92,3 +92,27 @@ export async function synthesizeSpeech(input: {
     format: input.format || "mp3"
   }, process.env.SPEECH_PROVIDER || "configured-remote");
 }
+
+
+export async function alignLyrics(input: {
+  audio: File; lyrics: string; language?: string; model?: string;
+}): Promise<RemoteResult> {
+  guard("SPEECH");
+  const endpoint = required("SPEECH_PROVIDER_URL").replace(/\\/$/, "").replace(/\\/v1\\/speech\\/synthesize$/, "/v1/lyrics/align");
+  const form = new FormData();
+  form.set("audio", input.audio, input.audio.name || "audio.wav");
+  form.set("lyrics", input.lyrics);
+  form.set("language", input.language || "mn");
+  form.set("model", input.model || "small");
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: process.env.SPEECH_PROVIDER_API_KEY ? { Authorization: `Bearer ${process.env.SPEECH_PROVIDER_API_KEY}` } : {},
+    body: form,
+    signal: AbortSignal.timeout(30 * 60_000)
+  });
+  const raw = await response.text();
+  let data: unknown;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 1000) }; }
+  if (!response.ok) throw new Error(`Lyric alignment worker returned HTTP ${response.status}`);
+  return { provider: process.env.SPEECH_PROVIDER || "configured-speech-worker", status: response.status, data };
+}
