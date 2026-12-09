@@ -1,23 +1,15 @@
 services:
-  video:
+  code-renderer:
     build:
-      context: ./video
+      context: ./code-renderer
     ports:
       - "8101:8101"
     environment:
-      MODEL_ID: Wan-AI/Wan2.1-T2V-1.3B-Diffusers
       VIDEO_OUTPUT_DIR: /data/videos
-      HF_HOME: /models/huggingface
+      RENDER_WORKERS: 1
     volumes:
-      - model-cache:/models
       - video-data:/data/videos
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
+    # CPU-only by design: no GPU device reservation.
     restart: unless-stopped
 
   speech:
