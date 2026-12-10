@@ -8,14 +8,35 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from lyrics import router as lyrics_router
-from voices import router as voices_router, synthesize_cloned, synthesize_oron
+
 
 OUTPUT_DIR = Path(os.getenv("AUDIO_OUTPUT_DIR", "/data/audio"))
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(title="RAINYVID Open Speech and Lyrics Worker", version="0.2.0")
 app.include_router(lyrics_router)
-app.include_router(voices_router)
 kokoro_pipelines = {}
+mongolian_synth = None
+mongolian_speakers = []
+
+def get_mongolian():
+    global mongolian_synth, mongolian_speakers
+    if mongolian_synth is None:
+        from huggingface_hub import hf_hub_download
+        from TTS.utils.synthesizer import Synthesizer
+        repo = "Bokhbat/mongolian-vits-tts"
+        model = hf_hub_download(repo, "best_model.pth")
+        config = hf_hub_download(repo, "config.json")
+        speakers = hf_hub_download(repo, "speakers.pth")
+        mongolian_synth = Synthesizer(model, config, speakers, use_cuda=False)
+        mongolian_speakers = list(mongolian_synth.tts_model.speaker_manager.speaker_names or [])
+        if not mongolian_speakers:
+            raise RuntimeError("Mongolian VITS model has no speaker metadata")
+    return mongolian_synth
+
+@app.get("/v1/voices")
+def list_mongolian_voices():
+    get_mongolian()
+    return {"ok": True, "language": "mn", "engine": "Mongolian VITS CPU", "voices": [{"id": f"speaker_{i}", "label": f"Монгол хоолой {i + 1:02d}"} for i, _ in enumerate(mongolian_speakers)]}
 KOKORO_LANGS = {
     "en": ("a", "af_heart"), "en-us": ("a", "af_heart"), "en-gb": ("b", "bf_emma"),
     "es": ("e", "ef_dora"), "fr": ("f", "ff_siwis"), "hi": ("h", "hf_alpha"),
@@ -39,7 +60,7 @@ def get_kokoro(language: str):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "open-tts", "kokoro_languages": sorted(KOKORO_LANGS), "voice_library": "/v1/voices", "mongolian_model": "btsee/oron-tts"}
+    return {"ok": True, "service": "open-tts", "kokoro_languages": sorted(KOKORO_LANGS), "voice_library": "/v1/voices", "mongolian_model": "Bokhbat/mongolian-vits-tts"}
 
 @app.post("/v1/speech/synthesize")
 def synthesize(request: SpeechRequest):
@@ -51,9 +72,17 @@ def synthesize(request: SpeechRequest):
             sample_rate = synthesize_cloned(request.text, language, request.voice_profile_id, output)
             audio = sf.read(str(output), dtype="float32")[0]
         elif language in {"mn", "mongolian"}:
-            voice = request.voice if request.voice in {"male", "female", "oron_male", "oron_female"} else "male"
-            sample_rate = synthesize_oron(request.text, output, voice=voice)
-            audio = sf.read(str(output), dtype="float32")[0]
+            synth = get_mongolian()
+            speaker_index = 0
+            if request.voice and request.voice.startswith("speaker_"):
+                try:
+                    speaker_index = int(request.voice.split("_", 1)[1])
+                except ValueError:
+                    raise HTTPException(400, "Invalid Mongolian speaker id")
+            if speaker_index < 0 or speaker_index >= len(mongolian_speakers):
+                raise HTTPException(400, "Mongolian speaker id is out of range")
+            audio = synth.tts(request.text, speaker_name=mongolian_speakers[speaker_index])
+            sample_rate = 22050
         elif language in KOKORO_LANGS:
             pipeline, default_voice = get_kokoro(language)
             voice = request.voice if request.voice and request.voice != "default" else default_voice
