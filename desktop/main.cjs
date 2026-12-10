@@ -41,11 +41,14 @@ function startOfflineEngines() {
   const speech = path.join(runtimeRoot, "speech", "RAINYVID-Speech", "RAINYVID-Speech.exe");
   const blender = path.join(runtimeRoot, "blender", "blender.exe");
   const ffmpeg = path.join(runtimeRoot, "ffmpeg", "ffmpeg.exe");
+  const espeak = path.join(runtimeRoot, "espeak-ng", "espeak-ng.exe");
+  const espeakLib = path.join(runtimeRoot, "espeak-ng", "libespeak-ng.dll");
+  const espeakData = path.join(runtimeRoot, "espeak-ng", "espeak-ng-data");
   const models = path.join(runtimeRoot, "models");
-  for (const required of [renderer, speech, blender, ffmpeg]) {
+  for (const required of [renderer, speech, blender, ffmpeg, espeak, espeakLib, espeakData]) {
     if (!fs.existsSync(required)) throw new Error(`Бүрэн offline runtime дутуу байна: ${required}`);
   }
-  const common = { PATH: path.join(runtimeRoot, "ffmpeg") + path.delimiter + path.join(runtimeRoot, "espeak-ng") + path.delimiter + process.env.PATH, PHONEMIZER_ESPEAK_LIBRARY: path.join(runtimeRoot, "espeak-ng", "libespeak-ng.dll"), PHONEMIZER_ESPEAK_PATH: path.join(runtimeRoot, "espeak-ng", "espeak-ng.exe"), ESPEAK_DATA_PATH: path.join(runtimeRoot, "espeak-ng", "espeak-ng-data"), HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", HF_HOME: path.join(models, "huggingface"), TTS_HOME: path.join(models, "tts"), XDG_CACHE_HOME: path.join(models, "cache"), FFMPEG_BINARY: ffmpeg };
+  const common = { PATH: path.join(runtimeRoot, "ffmpeg") + path.delimiter + path.join(runtimeRoot, "espeak-ng") + path.delimiter + process.env.PATH, PHONEMIZER_ESPEAK_LIBRARY: path.join(runtimeRoot, "espeak-ng", "libespeak-ng.dll"), PHONEMIZER_ESPEAK_PATH: path.join(runtimeRoot, "espeak-ng", "espeak-ng.exe"), ESPEAK_DATA_PATH: path.join(runtimeRoot, "espeak-ng", "espeak-ng-data"), HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", HF_HOME: path.join(models, "huggingface"), XDG_CACHE_HOME: path.join(models, "cache"), FFMPEG_BINARY: ffmpeg };
   spawnWorker(renderer, [], { ...common, VIDEO_OUTPUT_DIR: path.join(app.getPath("videos"), "RAINYVID"), VIDEO_RENDER_BACKEND: "blender", BLENDER_BIN: blender, RENDER_THREADS: String(Math.max(2, Math.min(8, require("node:os").cpus().length - 1))), BLENDER_SAMPLES: "16", HOST: "127.0.0.1", PORT: "8101" }, "CPU video renderer");
   spawnWorker(speech, [], { ...common, AUDIO_OUTPUT_DIR: path.join(app.getPath("userData"), "audio"), HOST: "127.0.0.1", PORT: "8102" }, "Local Mongolian VITS and multilingual Kokoro speech engine");
 }
