@@ -52,6 +52,8 @@ jobs:
           pwsh --version
       - name: Install application dependencies
         run: npm install
+      - name: Validate top-level Node dependency tree
+        run: npm ls --depth=0
       - name: Stage Blender, FFmpeg, CPU models and license notices
         shell: pwsh
         run: ./scripts/prepare-offline-windows.ps1
