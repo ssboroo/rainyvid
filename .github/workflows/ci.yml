@@ -17,7 +17,7 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Validate Python renderer syntax
-        run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py inference/code-renderer/hyperframes.py inference/code-renderer/timeline.py inference/code-renderer/pipeline.py inference/speech/app.py inference/speech/lyrics.py inference/speech/voices.py
+        run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py inference/code-renderer/hyperframes.py inference/code-renderer/timeline.py inference/code-renderer/pipeline.py inference/speech/app.py inference/speech/lyrics.py inference/speech/voices.py inference/oron-worker/app.py inference/oron-worker/desktop_entry.py
       - name: Build Blender CPU renderer image
         run: docker build -t rainyvid-code-renderer ./inference/code-renderer
       - name: Build local speech and voice-cloning worker image
