@@ -82,7 +82,7 @@ foreach ($required in @(
 
 Require-Path (Join-Path $Runtime "models/MODEL-LICENSES/MODEL-VERSIONS.txt") "packaged model revision manifest"
 
-# Free duplicated model and Python build data before NSIS compression.
+# Free duplicated model and Python build data before installer compression.
 foreach ($dir in @("blender", "ffmpeg", "redistributables", "models")) {
   $staged = Join-Path $Assets $dir
   if (Test-Path $staged) { Remove-Item $staged -Recurse -Force }
