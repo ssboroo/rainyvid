@@ -143,3 +143,50 @@ This section records candidates found in the December 11, 2026 review. It is a s
 - The h3-ncnn-vulkan December 1, 2026 release report describes a Vulkan-based standalone local video/stereo-audio executable; this remains a new project and needs direct reproducibility testing.
 - MOSS-TTS repository documents Nano, long-form, multi-speaker and real-time model variants; language coverage must be verified rather than inferred.
 - FastVideo repository documents accelerated inference support for selected models and hardware; optimization claims are backend/model specific.
+
+
+## Multilingual product requirements
+
+RAINYVID is an international multilingual studio. Language support is a first-class project capability, not a UI-only translation.
+
+### Language layers
+
+1. **UI localization:** translated menus, dialogs, settings, onboarding, accessibility labels and help. Store strings in locale catalogs; do not hard-code user-facing copy.
+2. **Script and storyboard:** preserve the user's input language, generate scene descriptions in the selected target language, and allow per-project language selection.
+3. **Speech recognition:** use faster-whisper language detection and transcription where supported; expose manual language override and confidence.
+4. **Translation:** use an optional local translation backend such as Meta SeamlessM4T v2 where its exact direction is supported; preserve names, terminology, punctuation and speaker attribution. Translation output must be editable.
+5. **Speech synthesis / dubbing:** use capability-discovered TTS adapters. MOSS-TTS v1.5 lists 31 languages; XTTS-v2 lists 16 but has a Coqui Public Model License, so it is not automatically suitable for commercial redistribution. Keep Mongolian VITS as the Mongolian fallback until alternatives pass native-speaker QA.
+6. **Subtitles:** generate SRT/VTT/ASS with Unicode normalization, language-specific line breaking, RTL support, timing correction and selectable fonts. Use Noto families with verified glyph coverage; include Mongolian Cyrillic and traditional Mongolian script only after font and shaping tests.
+7. **Localized exports:** create multiple language versions from one timeline, with independent voice, subtitle, title and text layers while reusing visuals and music.
+
+### Initial language targets
+
+- Tier 1 UI and end-to-end QA: Mongolian, English, Simplified Chinese, Japanese, Korean, Russian, Spanish, French, German, Portuguese, Arabic, Hindi, Turkish, Thai, Vietnamese and Indonesian.
+- Tier 2 expand UI and subtitle support using locale catalogs and fonts.
+- TTS/translation support must be shown per model and per language direction. Never label all Tier 1 languages as voice-supported unless that exact model has passed pronunciation and naturalness QA.
+
+### Runtime architecture
+
+- Define a versioned `LanguageCapability` registry with BCP-47 language tags, scripts, RTL flag, supported tasks (ASR, translation in/out, TTS, voice conversion), model ID/revision, license and hardware profile.
+- At startup, discover installed language packs and expose only capabilities that are actually available.
+- Keep text generation, translation, ASR and TTS as separate adapters; do not pretend a speech recognition model is a speech synthesis model.
+- Add language-pack manager with download/import, SHA-256 verification, disk-space estimate, license display, offline status and uninstall.
+- Use language-aware typography: Unicode NFC normalization, shaping, bidi layout for RTL, fallback fonts and per-language subtitle presets.
+- Support per-track language and speaker metadata so dialogue can mix languages and voices in one project.
+
+### Acceptance tests
+
+- Automated locale completeness and missing-key checks.
+- Sample-script round trip for each Tier 1 language, including punctuation, numerals, names and mixed-language text.
+- ASR WER/CER and translation review on fixed multilingual fixtures.
+- TTS native-speaker evaluation for pronunciation, prosody, intelligibility and long-form stability.
+- Subtitle timing, RTL, CJK wrapping, Mongolian Cyrillic and font-glyph rendering checks.
+- Export at least two language versions from one project without changing the source timeline.
+- Offline test confirms installed language packs continue working with network disabled.
+
+### Verified model references (December 2026 review)
+
+- MOSS-TTS v1.5 model card lists 31 languages, including Hindi, Thai, Vietnamese, Tagalog, Malay, Dutch and Finnish; confirm the selected checkpoint's own model card and license before packaging.
+- Meta SeamlessM4T v2 supports multilingual speech/text input and output with task/direction-specific coverage; it is a translation/speech model, not a universal TTS replacement.
+- Whisper/faster-whisper supports multilingual transcription including Mongolian, but transcription coverage does not imply Mongolian TTS support.
+- XTTS-v2 lists 16 languages and carries the Coqui Public Model License; exclude from commercial bundled defaults unless legal review explicitly approves the intended distribution and use.
