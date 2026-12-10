@@ -31,6 +31,7 @@ Require-Path (Join-Path $Assets "espeak-ng/espeak-ng-data") "eSpeak NG language 
 Require-Path (Join-Path $Assets "redistributables/vc_redist.x64.exe") "bundled Microsoft VC++ runtime"
 Require-Path (Join-Path $Assets "models/huggingface/hub") "Hugging Face hub model cache"
 Require-Path (Join-Path $Assets "models/MODEL-LICENSES/README.md") "model license and attribution inventory"
+Require-Path (Join-Path $Assets "models/MODEL-LICENSES/MODEL-VERSIONS.txt") "model snapshot revision manifest"
 
 $RequiredModels = @("Bokhbat", "hexgrad", "Systran")
 $CacheFiles = Get-ChildItem (Join-Path $Assets "models/huggingface/hub") -Recurse -File -ErrorAction SilentlyContinue
