@@ -51,7 +51,10 @@ jobs:
           path: |
             release/*.exe
             release/*.blockmap
-            offline-runtime/models/MODEL-LICENSES/README.md
+            offline-runtime/models/MODEL-LICENSES/**
+            offline-runtime/ffmpeg/ffmpeg-buildconf.txt
+            offline-runtime/ffmpeg/ffmpeg-source.txt
+            offline-runtime/blender/blender-source.txt
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
