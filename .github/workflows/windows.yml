@@ -52,7 +52,7 @@ jobs:
           pwsh --version
       - name: Install application dependencies
         run: npm install
-      - name: Stage Blender, FFmpeg, eSpeak, model weights and license notices
+      - name: Stage Blender, FFmpeg, CPU models and license notices
         shell: pwsh
         run: ./scripts/prepare-offline-windows.ps1
       - name: Build complete offline Windows installer
