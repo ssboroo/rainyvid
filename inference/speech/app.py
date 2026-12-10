@@ -48,7 +48,6 @@ class SpeechRequest(BaseModel):
     language: str = Field(min_length=2, max_length=48)
     voice: str | None = None
     format: str = Field(default="wav", pattern="^wav$")
-    voice_profile_id: str | None = None
 
 def get_kokoro(language: str):
     from kokoro import KPipeline
@@ -68,9 +67,7 @@ def synthesize(request: SpeechRequest):
     job_id = uuid.uuid4().hex
     output = OUTPUT_DIR / f"{job_id}.wav"
     try:
-        if request.voice_profile_id:
-            sample_rate = synthesize_cloned(request.text, language, request.voice_profile_id, output)
-            audio = sf.read(str(output), dtype="float32")[0]
+        if language in {"mn", "mongolian"}:
         elif language in {"mn", "mongolian"}:
             synth = get_mongolian()
             speaker_index = 0
