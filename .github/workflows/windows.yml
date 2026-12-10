@@ -54,6 +54,13 @@ jobs:
           node --version
           python --version
           pwsh --version
+      - name: Install Inno Setup compiler
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler was not installed at $iscc" }
+          & $iscc /?
       - name: Install application dependencies
         run: npm install
       - name: Validate top-level Node dependency tree
@@ -72,8 +79,8 @@ jobs:
         with:
           name: RAINYVID-Windows-Full-Offline
           path: |
-            release/*.exe
-            release/*.blockmap
+            release/RAINYVID_Setup.exe
+            release/RAINYVID_Setup-*.bin
             offline-runtime/models/MODEL-LICENSES/**
             offline-runtime/ffmpeg/ffmpeg-buildconf.txt
             offline-runtime/ffmpeg/ffmpeg-source.txt
