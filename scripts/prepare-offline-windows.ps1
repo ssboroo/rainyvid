@@ -56,7 +56,9 @@ if (-not $BlenderExe -or -not $FfmpegExe -or -not $FfprobeExe -or -not $EspeakEx
 Copy-Item (Join-Path $BlenderExe.Directory.FullName "*") $BlenderDir -Recurse -Force
 Copy-Item $FfmpegExe.FullName $FfmpegDir -Force
 Copy-Item $FfprobeExe.FullName $FfmpegDir -Force
-Copy-Item (Join-Path $EspeakExe.Directory.FullName "*") $EspeakDir -Recurse -Force
+Copy-Item $EspeakExe.FullName $EspeakDir -Force
+Copy-Item $EspeakLib.FullName $EspeakDir -Force
+Copy-Item $EspeakData.FullName $EspeakDir -Recurse -Force
 
 & (Join-Path $FfmpegDir "ffmpeg.exe") -version 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-version.txt")
 & (Join-Path $FfmpegDir "ffmpeg.exe") -L 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-license.txt")
