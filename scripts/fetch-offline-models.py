@@ -23,10 +23,9 @@ os.environ["TRANSFORMERS_OFFLINE"] = "0"
 from huggingface_hub import snapshot_download
 
 REPOS = [
-    "btsee/oron-tts",
+    "Bokhbat/mongolian-vits-tts",
     "hexgrad/Kokoro-82M",
     "Systran/faster-whisper-small",
-    "charactr/vocos-mel-24khz",
 ]
 for repo in REPOS:
     print(f"Downloading {repo} into {HF_HUB_CACHE} ...")
