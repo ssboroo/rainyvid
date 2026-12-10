@@ -8,7 +8,7 @@ The Windows installer ships the complete runtime under this directory:
 - `ffmpeg/`: FFmpeg, ffprobe, license and build-configuration metadata.
 - `redistributables/`: bundled Microsoft VC++ runtime, installed silently by the single NSIS setup.
 - `models/huggingface/`: pre-populated cache for Mongolian VITS, Kokoro-82M and faster-whisper small.
-- `models/MODEL-LICENSES/`: model and native-component license notices.
+- `models/MODEL-LICENSES/`: model/native license notices, immutable model revisions and generated Python dependency license report.
 
 The release build must fail if any required component or model cache is absent. Runtime sets Hugging Face and Transformers offline flags; it must never silently download model weights. GPL components are separate bundled executables and their source/license obligations must be satisfied for every release.
 
