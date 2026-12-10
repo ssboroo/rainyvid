@@ -48,7 +48,7 @@ export default function EditorPage(){
   const audioRef=useRef<HTMLAudioElement>(null);
   const active=useMemo(()=>project.tracks.find(t=>t.id===activeTrack),[project.tracks,activeTrack]);
   const clip=useMemo(()=>project.tracks.flatMap(t=>t.clips).find(c=>c.id===activeClip),[project.tracks,activeClip]);
-  const update=<K extends keyof Project>(key:K,value:Project[K])=>setProject(p=>({...p,[key]:value}));
+  const update=<K extends keyof Project,>(key:K,value:Project[K])=>setProject(p=>({...p,[key]:value}));
 
   useEffect(()=>{try{const saved=localStorage.getItem(STORAGE_KEY);if(saved){const parsed=JSON.parse(saved) as Project;if(parsed?.tracks?.length)setProject(parsed)}}catch{}},[]);
   useEffect(()=>{if(!playing)return;const timer=window.setInterval(()=>setPlayhead(v=>v>=project.duration?0:v+.25),250);return()=>window.clearInterval(timer)},[playing,project.duration]);
