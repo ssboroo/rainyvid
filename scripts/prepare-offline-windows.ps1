@@ -32,7 +32,8 @@ Download-File $BlenderUrl $BlenderZip
 Invoke-WebRequest -Uri "https://download.blender.org/release/Blender4.5/blender-$BlenderVersion.sha256" -OutFile $BlenderChecksum
 $BlenderHashLine = Get-Content $BlenderChecksum | Where-Object { $_ -match [regex]::Escape((Split-Path $BlenderZip -Leaf)) } | Select-Object -First 1
 if (-not $BlenderHashLine) { throw "Blender SHA256 manifest does not contain the downloaded Windows archive." }
-$ExpectedBlenderHash = ($BlenderHashLine -split "\s+")[0].Trim("*")
+if ($BlenderHashLine -notmatch "([A-Fa-f0-9]{64})") { throw "Blender SHA256 manifest has no valid digest." }
+$ExpectedBlenderHash = $Matches[1].ToUpperInvariant()
 $ActualBlenderHash = (Get-FileHash $BlenderZip -Algorithm SHA256).Hash
 if ($ActualBlenderHash -ne $ExpectedBlenderHash) { throw "Blender $BlenderVersion archive checksum mismatch." }
 Download-File $FfmpegUrl $FfmpegZip
