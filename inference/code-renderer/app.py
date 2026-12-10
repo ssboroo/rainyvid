@@ -170,7 +170,7 @@ def detect_environment(req: RenderRequest) -> str:
             return environment
     return "city"
 
-def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, height: int):
+def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, height: int, policy: dict[str, Any]):
     blender_bin = os.getenv("BLENDER_BIN", "blender")
     executable = blender_bin if Path(blender_bin).is_file() else shutil.which(blender_bin)
     if not executable:
@@ -181,11 +181,13 @@ def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, heig
     payload = req.model_dump()
     payload["scene"] = scene_data
     payload["width"], payload["height"] = width, height
+    payload["compute_profile"] = policy["profile"]
+    payload["render_samples"] = int(os.getenv("BLENDER_SAMPLES", str(policy["render_settings"]["samples"])))
     request_file = temp / "scene.json"
     request_file.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     script = Path(__file__).with_name("blender_scene.py")
     frames = req.duration_seconds * FPS
-    threads = max(1, min(64, int(os.getenv("RENDER_THREADS", "4"))))
+    threads = max(1, min(policy["workers"], int(os.getenv("RENDER_THREADS", str(policy["workers"])))))
     with lock:
         jobs[job_id].update(status="rendering", progress=3, engine="Blender Cycles CPU", environment=scene_data["environment"])
     command = [
@@ -206,7 +208,7 @@ def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, heig
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-framerate", str(FPS), "-start_number", "1",
         "-i", str(temp / "frame_%04d.png"),
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+        "-c:v", "libx264", "-preset", policy["render_settings"]["ffmpeg_preset"], "-crf", str(policy["render_settings"]["crf"]),
         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)
     ], check=True, timeout=max(180, req.duration_seconds * 45))
     return output, scene_data["environment"]
@@ -221,7 +223,7 @@ def render(job_id: str, req: RenderRequest):
         policy = select_engine(req.model_dump(), os.getenv("VIDEO_RENDER_BACKEND", "auto").lower())
         backend = policy["backend"]
         with lock:
-            jobs[job_id].update(engine=backend, profile=policy["profile"], workers=policy["workers"], engine_reason=policy["reason"], available_ram_bytes=policy["available_ram_bytes"])
+            jobs[job_id].update(engine=backend, profile=policy["profile"], workers=policy["workers"], render_settings=policy["render_settings"], engine_reason=policy["reason"], available_ram_bytes=policy["available_ram_bytes"])
         if backend == "hyperframes":
             output = OUT / f"{job_id}.mp4"
             result = render_hyperframes(req.model_dump(), output, temp)
@@ -229,13 +231,13 @@ def render(job_id: str, req: RenderRequest):
                 jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", width=width, height=height, duration_seconds=req.duration_seconds, engine=result["engine"])
             return
         if backend == "blender":
-            output, environment = render_blender(job_id, req, temp, width, height)
+            output, environment = render_blender(job_id, req, temp, width, height, policy)
             with lock:
                 jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", width=width, height=height, duration_seconds=req.duration_seconds, engine="Blender Cycles CPU", environment=environment)
             return
         for frame in range(total):
             img = draw_frame(req, frame, width, height, int(job_id[:8], 16))
-            img.save(temp / f"{frame:06d}.jpg", quality=88, optimize=False)
+            img.save(temp / f"{frame:06d}.jpg", quality=policy["render_settings"]["jpeg_quality"], optimize=False)
             if frame % FPS == 0:
                 with lock:
                     jobs[job_id]["progress"] = min(90, int(frame / total * 90))
@@ -243,7 +245,7 @@ def render(job_id: str, req: RenderRequest):
         subprocess.run([
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-framerate", str(FPS), "-i", str(temp / "%06d.jpg"),
-            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20",
+            "-c:v", "libx264", "-preset", policy["render_settings"]["ffmpeg_preset"], "-crf", str(policy["render_settings"]["crf"]),
             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)
         ], check=True, timeout=max(180, req.duration_seconds * 45))
         with lock:
