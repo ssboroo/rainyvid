@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 import soundfile as sf
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from huggingface_hub import hf_hub_download
 
@@ -46,6 +46,7 @@ def health():
 
 @app.post("/v1/speech/synthesize")
 async def synthesize(
+    background_tasks: BackgroundTasks,
     text: str = Form(...),
     voice: str = Form("male"),
     reference_text: str = Form(""),
@@ -64,7 +65,10 @@ async def synthesize(
             handle = tempfile.NamedTemporaryFile(suffix=suffix, delete=False)
             ref_path = Path(handle.name)
             temporary.append(ref_path)
-            handle.write(await reference_audio.read())
+            reference_bytes = await reference_audio.read(25 * 1024 * 1024 + 1)
+            if len(reference_bytes) > 25 * 1024 * 1024:
+                raise HTTPException(413, "Reference audio must be 25 MB or smaller")
+            handle.write(reference_bytes)
             handle.close()
             ref_text = reference_text.strip()
             if not ref_text:
@@ -87,8 +91,8 @@ async def synthesize(
         handle = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)
         output = Path(handle.name)
         handle.close()
-        temporary.append(output)
         sf.write(str(output), wav, sample_rate)
+        background_tasks.add_task(output.unlink, missing_ok=True)
         return FileResponse(output, media_type="audio/wav", filename="rainyvid-oron.wav")
     except HTTPException:
         raise
