@@ -1,4 +1,4 @@
-"""Stage the exact local model files needed by RAINYVID on a connected build PC."""
+"""Stage exact offline model files on a connected Windows release builder."""
 import os
 from pathlib import Path
 
@@ -20,20 +20,37 @@ os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 from huggingface_hub import snapshot_download
 
 MODELS = {
-    "Bokhbat/mongolian-vits-tts": ["best_model.pth", "config.json", "speakers.pth"],
-    "hexgrad/Kokoro-82M": ["config.json", "kokoro-v1_0.pth", "voices/af_heart.pt"],
-    "Systran/faster-whisper-small": ["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"],
+    "Bokhbat/mongolian-vits-tts": {
+        "revision": "61ec0fb022be472719954a2ee29949da33c32cfd",
+        "allow": ["best_model.pth", "config.json", "speakers.pth", "README.md"],
+        "required": ["best_model.pth", "config.json", "speakers.pth"],
+    },
+    "hexgrad/Kokoro-82M": {
+        "revision": None,
+        "allow": ["config.json", "kokoro-v1_0.pth", "voices/*.pt", "README.md"],
+        "required": ["config.json", "kokoro-v1_0.pth", "voices/af_heart.pt"],
+    },
+    "Systran/faster-whisper-small": {
+        "revision": None,
+        "allow": ["config.json", "model.bin", "tokenizer.json", "vocabulary.txt", "README.md"],
+        "required": ["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"],
+    },
 }
 
 versions = []
-for repo, required_files in MODELS.items():
+for repo, spec in MODELS.items():
     print(f"Downloading {repo} ...", flush=True)
-    snapshot = Path(snapshot_download(repo_id=repo, cache_dir=str(HF_HUB_CACHE)))
-    missing = [name for name in required_files if not (snapshot / name).is_file()]
+    snapshot = Path(snapshot_download(
+        repo_id=repo,
+        revision=spec["revision"],
+        allow_patterns=spec["allow"],
+        cache_dir=str(HF_HUB_CACHE),
+    ))
+    missing = [name for name in spec["required"] if not (snapshot / name).is_file()]
     if missing:
         raise SystemExit(f"{repo} snapshot {snapshot.name} is missing required files: {missing}")
-    versions.append(f"{repo}\t{snapshot.name}\t" + ", ".join(required_files))
+    versions.append(f"{repo}\t{snapshot.name}\t" + ", ".join(spec["required"]))
     print(f"Verified {repo} at revision {snapshot.name}", flush=True)
 
 (LICENSE_DIR / "MODEL-VERSIONS.txt").write_text("\n".join(versions) + "\n", encoding="utf-8")
-print("All RAINYVID model snapshots downloaded and validated. See MODEL-LICENSES/MODEL-VERSIONS.txt.")
+print("All model snapshots downloaded and validated. See MODEL-LICENSES/MODEL-VERSIONS.txt.")
