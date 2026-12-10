@@ -2,9 +2,6 @@ name: Windows Preview Installer
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - "feat/rainyvid-engine-integrations"
 
 permissions:
   contents: read
