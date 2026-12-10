@@ -27,6 +27,7 @@ REPOS = [
     "btsee/oron-tts",
     "hexgrad/Kokoro-82M",
     "Systran/faster-whisper-small",
+    "charactr/vocos-mel-24khz",
 ]
 for repo in REPOS:
     print(f"Downloading {repo} into {HF_HUB_CACHE} ...")
