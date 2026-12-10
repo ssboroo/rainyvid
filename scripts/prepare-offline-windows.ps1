@@ -4,7 +4,8 @@ $Assets = Join-Path $Root "offline-assets"
 $Temp = Join-Path $env:TEMP "rainyvid-offline-assets"
 $BlenderVersion = "4.5.15"
 $BlenderUrl = "https://download.blender.org/release/Blender4.5/blender-$BlenderVersion-windows-x64.zip"
-$FfmpegUrl = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+$FfmpegUrl = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip"
+$FfmpegSha256 = "B9BBBB3ACECE000CBEEC994F856649354E52C773807841E78908374B24D658FD"
 $EspeakUrl = "https://github.com/espeak-ng/espeak-ng/releases/download/1.52.0/espeak-ng.msi"
 $EspeakSha256 = "7F673C709EA5DD579D3B5EBB98688CC575328A6AB7438D2BC405B88CEDAEAFB"
 $VcRedistUrl = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
@@ -23,11 +24,14 @@ $EspeakDir = Join-Path $Assets "espeak-ng"
 $RedistDir = Join-Path $Assets "redistributables"
 New-Item -ItemType Directory -Force -Path $BlenderDir, $FfmpegDir, $EspeakDir, $RedistDir | Out-Null
 $BlenderZip = Join-Path $Temp "blender-$BlenderVersion-windows-x64.zip"
-$FfmpegZip = Join-Path $Temp "ffmpeg-release-essentials.zip"
+$FfmpegZip = Join-Path $Temp "ffmpeg-9.1-essentials_build.zip"
 $EspeakMsi = Join-Path $Temp "espeak-ng-1.52.0-x64.msi"
 $VcRedist = Join-Path $RedistDir "vc_redist.x64.exe"
 Download-File $BlenderUrl $BlenderZip
+$DownloadFfmpeg = $null
 Download-File $FfmpegUrl $FfmpegZip
+$DownloadedFfmpegHash = (Get-FileHash $FfmpegZip -Algorithm SHA256).Hash
+if ($DownloadedFfmpegHash -ne $FfmpegSha256) { throw "FFmpeg 9.1 archive checksum mismatch." }
 Download-File $EspeakUrl $EspeakMsi
 $EspeakHash = (Get-FileHash $EspeakMsi -Algorithm SHA256).Hash
 if ($EspeakHash -ne $EspeakSha256) { throw "eSpeak NG MSI checksum mismatch." }
@@ -62,7 +66,10 @@ Copy-Item $EspeakData.FullName $EspeakDir -Recurse -Force
 
 & (Join-Path $FfmpegDir "ffmpeg.exe") -version 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-version.txt")
 & (Join-Path $FfmpegDir "ffmpeg.exe") -L 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-license.txt")
-& (Join-Path $FfmpegDir "ffmpeg.exe") -buildconf 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-buildconf.txt")
+$FfmpegExe -buildconf 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-buildconf.txt")
+$FfmpegReadme = Get-ChildItem $FfmpegExtract -Filter "README.txt" -Recurse -File | Select-Object -First 1
+if ($FfmpegReadme) { Copy-Item $FfmpegReadme.FullName $FfmpegDir -Force }
+@("FFmpeg 9.1 source: https://github.com/FFmpeg/FFmpeg/commit/74e4393595","Gyan Windows GPLv3 build scripts: https://github.com/GyanD/codexffmpeg","libx264 source: https://code.videolan.org/videolan/x264","Archive SHA256: $FfmpegSha256") | Set-Content (Join-Path $FfmpegDir "ffmpeg-source.txt")
 $BuildConf = Get-Content (Join-Path $FfmpegDir "ffmpeg-buildconf.txt") -Raw
 if ($BuildConf -notmatch "--enable-gpl" -or $BuildConf -notmatch "libx264") { throw "The selected FFmpeg build must include GPL and libx264 support for RAINYVID MP4 encoding." }
 
