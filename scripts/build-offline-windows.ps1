@@ -43,7 +43,7 @@ foreach ($dir in $RuntimeDirs) { New-Item -ItemType Directory -Force -Path (Join
 # CPU procedural renderer: Python 3.11.
 Invoke-Venv $RendererPy @("-m", "pip", "install", "--upgrade", "pip")
 Invoke-Venv $RendererPy @("-m", "pip", "install", "-r", (Join-Path $Root "scripts/desktop-renderer-requirements.txt"))
-Invoke-Venv $RendererPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Renderer", "--distpath", (Join-Path $Root "dist/renderer"), "--workpath", (Join-Path $Root "build/renderer"), "--specpath", (Join-Path $Root "build/spec/renderer"), "--paths", (Join-Path $Root "inference/code-renderer"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "PIL", "--collect-all", "numpy", (Join-Path $Root "inference/code-renderer/desktop_entry.py"))
+Invoke-Venv $RendererPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Renderer", "--distpath", (Join-Path $Root "dist/renderer"), "--workpath", (Join-Path $Root "build/renderer"), "--specpath", (Join-Path $Root "build/spec/renderer"), "--paths", (Join-Path $Root "inference/code-renderer"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "PIL", "--collect-all", "numpy", "--add-data", ((Join-Path $Root "inference/code-renderer/blender_scene.py") + ";."), (Join-Path $Root "inference/code-renderer/desktop_entry.py"))
 Copy-Item (Join-Path $Root "dist/renderer/RAINYVID-Renderer") (Join-Path $Runtime "renderer/RAINYVID-Renderer") -Recurse -Force
 
 # Mongolian VITS, Kokoro and Whisper: isolated Python 3.11 runtime.
