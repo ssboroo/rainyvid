@@ -46,6 +46,16 @@ def _executable(env_name: str, fallback: str) -> str | None:
     return shutil.which(fallback)
 
 
+def profile_settings(profile: str) -> dict[str, Any]:
+    """Concrete quality/compute controls consumed by each render backend."""
+    profiles = {
+        "eco": {"samples": 8, "ffmpeg_preset": "ultrafast", "crf": 22, "jpeg_quality": 82},
+        "balanced": {"samples": 16, "ffmpeg_preset": "veryfast", "crf": 20, "jpeg_quality": 88},
+        "quality": {"samples": 32, "ffmpeg_preset": "medium", "crf": 18, "jpeg_quality": 92},
+    }
+    return dict(profiles.get(profile, profiles["balanced"]))
+
+
 def select_engine(request: dict[str, Any], configured_backend: str = "auto") -> dict[str, Any]:
     """Choose a renderer using project intent, profile and real local capabilities."""
     cpu_count = max(1, os.cpu_count() or 1)
@@ -104,4 +114,5 @@ def select_engine(request: dict[str, Any], configured_backend: str = "auto") -> 
         "available_ram_bytes": available_ram,
         "reason": reason,
         "gpu_required": False,
+        "render_settings": profile_settings(profile),
     }
