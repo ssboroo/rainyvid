@@ -105,7 +105,7 @@ try {
   Wait-LocalPort 8102
   $alignment = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/lyrics/align" -Method Post -Form @{ audio=(Get-Item $KokoroFile); lyrics="RAINYVID offline speech engine test."; language="en"; model="small" } -TimeoutSec 300
   if (-not $alignment.ok -or $alignment.model -ne "small") { throw "faster-whisper small offline alignment smoke test failed." }
-  Write-Host "Installed offline smoke passed: Blender CPU, FFmpeg/libx264, eSpeak NG, renderer health, Mongolian VITS and Kokoro WAV synthesis." -ForegroundColor Green
+  Write-Host "Installed offline smoke passed: Blender CPU, FFmpeg/libx264, eSpeak NG, Mongolian VITS, Kokoro and faster-whisper." -ForegroundColor Green
 } finally {
   if ($Renderer -and -not $Renderer.HasExited) { Stop-Process -Id $Renderer.Id -Force }
   if ($Speech -and -not $Speech.HasExited) { Stop-Process -Id $Speech.Id -Force }
