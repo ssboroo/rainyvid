@@ -6,6 +6,8 @@ RAINYVID turns storyboards into rendered MP4 motion videos using procedural grap
 
 ## Default video engine
 
+- Adaptive CPU renderer policy: auto-selects an installed local backend from project type, prompt intent, available RAM and CPU count; explicit backend overrides remain supported.
+- Eco / Balanced / Quality resource profiles are detected automatically; GPU is never required.
 - CPU-only procedural cinematic renderer.
 - Animated atmospheric backgrounds, parallax skyline, particles, light rays, camera-like drift, scene titles and captions.
 - H.264 MP4 output in landscape, portrait and square formats.
