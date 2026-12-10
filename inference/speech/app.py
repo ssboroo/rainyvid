@@ -65,7 +65,11 @@ def get_kokoro(language: str):
     if code not in kokoro_pipelines:
         kokoro_pipelines.clear()
         gc.collect()
-        kokoro_pipelines[code] = KPipeline(lang_code=code)
+        pipeline = KPipeline(lang_code=code, device="cpu")
+        if code == "a":
+            from misaki import en
+            pipeline.g2p = en.G2P(trf=False, british=False, fallback=None, unk="")
+        kokoro_pipelines[code] = pipeline
     return kokoro_pipelines[code], default_voice
 
 
