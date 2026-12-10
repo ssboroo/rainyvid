@@ -11,6 +11,13 @@ import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/600.css";
 import "@fontsource/manrope/700.css";
+import "@fontsource/roboto/400.css";
+import "@fontsource/montserrat/400.css";
+import "@fontsource/ubuntu/400.css";
+import "@fontsource/oswald/400.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/pt-sans/400.css";
+import "@fontsource/lora/400.css";
 
 export const metadata: Metadata = {
   title: "RAINYVID — AI Video Studio",
