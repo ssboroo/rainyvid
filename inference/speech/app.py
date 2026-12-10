@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from lyrics import router as lyrics_router
-from voices import router as voices_router, synthesize_cloned
+from voices import router as voices_router, synthesize_cloned, synthesize_oron
 
 OUTPUT_DIR = Path(os.getenv("AUDIO_OUTPUT_DIR", "/data/audio"))
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -65,6 +65,9 @@ def synthesize(request: SpeechRequest):
     try:
         if request.voice_profile_id:
             sample_rate = synthesize_cloned(request.text, language, request.voice_profile_id, output)
+            audio = sf.read(str(output), dtype="float32")[0]
+        elif language in {"mn", "mongolian"} and request.voice in {"oron_male", "oron_female"}:
+            sample_rate = synthesize_oron(request.text, output, voice=request.voice)
             audio = sf.read(str(output), dtype="float32")[0]
         elif language in {"mn", "mongolian"}:
             synth = get_mongolian()
