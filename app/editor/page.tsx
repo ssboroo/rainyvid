@@ -1,111 +1,106 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AudioLines, Captions, ChevronDown, ChevronLeft, ChevronRight, Clapperboard,
-  Download, Film, FolderOpen, Globe2, Layers3, Maximize, Mic2, Music2,
-  Pause, Play, Plus, Save, Scissors, Settings2, Share2, SlidersHorizontal,
-  Sparkles, Subtitles, Volume2, WandSparkles, ZoomIn, ZoomOut
+  AudioLines, Captions, Check, ChevronDown, ChevronRight, CircleHelp, Clapperboard,
+  Cloud, Download, Film, FolderOpen, Layers3, Maximize2, Mic2, MoreHorizontal,
+  Music2, Pause, Play, Plus, Redo2, Save, Scissors, Settings2, Share2,
+  SlidersHorizontal, Sparkles, Square, Subtitles, Undo2, Upload, Volume2,
+  WandSparkles, ZoomIn, ZoomOut
 } from "lucide-react";
 
-type Track = { id: string; name: string; detail: string; kind: "video" | "text" | "voice" | "narration" | "music" | "sfx"; color: string; clips: { label: string; width: number }[] };
+type Kind = "video" | "text" | "voice" | "narration" | "music" | "sfx";
+type Clip = { id: string; label: string; start: number; duration: number; color: string };
+type Track = { id: string; name: string; detail: string; kind: Kind; clips: Clip[] };
+type Project = { title: string; script: string; prompt: string; duration: number; ratio: "16:9"|"9:16"|"1:1"; resolution: "720p"|"1080p"; environment: string; atmosphere: string; camera: string; voice: string; volume: number; speed: number; tracks: Track[] };
 
 const initialTracks: Track[] = [
-  { id: "video", name: "Дүрс & 3D Орчин", detail: "Video / 3D Environment", kind: "video", color: "video", clips: [{ label: "Тал нутаг · Морьд", width: 33 }, { label: "Гэр · Өргөн тал", width: 16 }, { label: "Бороотой тэнгэр", width: 34 }, { label: "Үүл · Алсын уулс", width: 17 }] },
-  { id: "text", name: "2D Хөдөлгөөн & Текст", detail: "2D Animation / Text / Subtitles", kind: "text", color: "text", clips: [{ label: "Хөх тэнгэрийн доор...", width: 19 }, { label: "Хөх тэнгэрийн доор...", width: 19 }] },
-  { id: "voice", name: "Монгол AI Хоолой (Бат)", detail: "Mongolian AI Voice", kind: "voice", color: "voice", clips: [{ label: "Narration · 02:45", width: 78 }] },
-  { id: "narration", name: "Шүлэг & Өгүүлэмж", detail: "Poetry & Narrative", kind: "narration", color: "narration", clips: [{ label: "Шүлгийн мөрүүд", width: 54 }] },
-  { id: "music", name: "Ардын Хөгжим", detail: "Morin Khuur & Ambient", kind: "music", color: "music", clips: [{ label: "Morin khuur · Ambient", width: 82 }] },
-  { id: "sfx", name: "Дууны эффект", detail: "SFX · Rain / Horse trotting", kind: "sfx", color: "sfx", clips: [{ label: "Салхи · Бороо", width: 18 }, { label: "Морины төвөргөөн", width: 19 }] }
+  { id:"picture",name:"Дүрс & 3D орчин",detail:"Blender CPU · HyperFrames",kind:"video",clips:[{id:"v1",label:"Тал нутаг · Морьд",start:0,duration:24,color:"blue"},{id:"v2",label:"Гэр · Өргөн тал",start:24,duration:13,color:"blue"},{id:"v3",label:"Бороотой тэнгэр",start:37,duration:25,color:"blue"}]},
+  { id:"titles",name:"Кинематик текст",detail:"HyperFrames · Motion typography",kind:"text",clips:[{id:"t1",label:"Хөх тэнгэрийн доор…",start:8,duration:14,color:"purple"},{id:"t2",label:"Туульс ба өв соёл",start:39,duration:18,color:"purple"}]},
+  { id:"voice",name:"Монгол AI хоолой",detail:"Speech worker · Narration",kind:"voice",clips:[{id:"a1",label:"Өгүүлэмж · Voice over",start:5,duration:52,color:"violet"}]},
+  { id:"lyrics",name:"Шүлэг & хадмал",detail:"Phrasync · Word timing",kind:"narration",clips:[{id:"l1",label:"Шүлгийн мөрүүд",start:14,duration:36,color:"indigo"}]},
+  { id:"music",name:"Хөгжим · Морин хуур",detail:"FFmpeg audio mix",kind:"music",clips:[{id:"m1",label:"Morin khuur · Ambient",start:0,duration:60,color:"cyan"}]},
+  { id:"sfx",name:"Орчны эффект",detail:"Wind · Rain · Horse steps",kind:"sfx",clips:[{id:"s1",label:"Салхи · Бороо",start:18,duration:16,color:"teal"},{id:"s2",label:"Морины төвөргөөн",start:39,duration:12,color:"teal"}]}
 ];
+const initial: Project = {title:"Туульс ба өв соёл",script:"Хөх тэнгэрийн доорх уудам тал нутагт, хүлэг морьдын төвөргөөн алсад цуурайтна. Монгол гэрийн яндангаас утаа суунаглаж, борооны үүлс уулсын дээгүүр нүүнэ.",prompt:"Cinematic Mongolian steppe, traditional ger, wild horses running across green grassland, distant mountains, dramatic storm clouds, atmospheric natural light.",duration:60,ratio:"16:9",resolution:"720p",environment:"mountains",atmosphere:"storm",camera:"dolly",voice:"default",volume:78,speed:100,tracks:initialTracks};
+const icons:Record<Kind,any>={video:Film,text:Captions,voice:Mic2,narration:Subtitles,music:Music2,sfx:AudioLines};
+const fmt=(s:number)=>{const m=Math.floor(s/60),sec=Math.floor(s%60);return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0")};
+const STORAGE_KEY="rainyvid.editor.project.v1";
 
-const icons = { video: Film, text: Captions, voice: Mic2, narration: Subtitles, music: Music2, sfx: AudioLines };
+export default function EditorPage(){
+  const [project,setProject]=useState<Project>(initial);
+  const [activeTrack,setActiveTrack]=useState("voice");
+  const [activeClip,setActiveClip]=useState("a1");
+  const [playhead,setPlayhead]=useState(19);
+  const [playing,setPlaying]=useState(false);
+  const [zoom,setZoom]=useState(1);
+  const [panel,setPanel]=useState<"voice"|"music"|"lyrics"|"story"|"scene"|"effects">("voice");
+  const [notice,setNotice]=useState("");
+  const [saving,setSaving]=useState(false);
+  const [voiceBusy,setVoiceBusy]=useState(false);
+  const [renderBusy,setRenderBusy]=useState(false);
+  const [voiceUrl,setVoiceUrl]=useState("");
+  const [renderUrl,setRenderUrl]=useState("");
+  const [renderProgress,setRenderProgress]=useState(0);
+  const [renderStatus,setRenderStatus]=useState("");
+  const [menu,setMenu]=useState(false);
+  const [inspector,setInspector]=useState(true);
+  const audioRef=useRef<HTMLAudioElement>(null);
+  const active=useMemo(()=>project.tracks.find(t=>t.id===activeTrack),[project.tracks,activeTrack]);
+  const clip=useMemo(()=>project.tracks.flatMap(t=>t.clips).find(c=>c.id===activeClip),[project.tracks,activeClip]);
+  const update=<K extends keyof Project>(key:K,value:Project[K])=>setProject(p=>({...p,[key]:value}));
 
-export default function EditorPage() {
-  const [tracks, setTracks] = useState(initialTracks);
-  const [activeTrack, setActiveTrack] = useState("voice");
-  const [playing, setPlaying] = useState(false);
-  const [playhead, setPlayhead] = useState(34);
-  const [voice, setVoice] = useState("Бат (Эрэгтэй, Хүрэн)"); 
-  const [script, setScript] = useState("Хөх тэнгэрийн доорх уудам тал нутагт, хүлэг морьдын төвөргөөн...");
-  const [volume, setVolume] = useState(78);
-  const [speed, setSpeed] = useState(100);
-  const [rain, setRain] = useState(48);
-  const [zoom, setZoom] = useState(62);
-  const [ratio, setRatio] = useState("16:9");
-  const [notice, setNotice] = useState("");
-  const [tab, setTab] = useState("voice");
-  const [showVoiceList, setShowVoiceList] = useState(false);
-  const [showInspector, setShowInspector] = useState(true);
-  const total = "02:45";
-  const active = useMemo(() => tracks.find(t => t.id === activeTrack) ?? tracks[0], [tracks, activeTrack]);
+  useEffect(()=>{try{const saved=localStorage.getItem(STORAGE_KEY);if(saved){const parsed=JSON.parse(saved) as Project;if(parsed?.tracks?.length)setProject(parsed)}}catch{}},[]);
+  useEffect(()=>{if(!playing)return;const timer=window.setInterval(()=>setPlayhead(v=>v>=project.duration?0:v+.25),250);return()=>window.clearInterval(timer)},[playing,project.duration]);
+  useEffect(()=>{if(notice){const timer=window.setTimeout(()=>setNotice(""),4500);return()=>window.clearTimeout(timer)}},[notice]);
 
-  function addTrack(kind: Track["kind"]) {
-    const names = { video: "Нэмэлт дүрс", text: "Шинэ текст", voice: "Монгол AI Хоолой", narration: "Өгүүлэмж", music: "Хөгжим", sfx: "Дууны эффект" };
-    const id = kind + "-" + (tracks.length + 1);
-    setTracks(current => [...current, { id, name: names[kind], detail: "New timeline layer", kind, color: kind, clips: [{ label: names[kind], width: 24 }] }]);
-    setActiveTrack(id);
-    setNotice("Шинэ track нэмэгдлээ");
-  }
+  function saveProject(){setSaving(true);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(project));setNotice("Төсөл энэ төхөөрөмжид хадгалагдлаа.")}catch{setNotice("Хадгалах боломжгүй. Browser storage дүүрсэн байж магадгүй.")}finally{setSaving(false)}}
+  function addTrack(kind:Kind){const names:Record<Kind,string>={video:"Нэмэлт дүрс",text:"Текст ба гарчиг",voice:"Монгол AI хоолой",narration:"Шүлэг & хадмал",music:"Хөгжим",sfx:"Дууны эффект"};const id=kind+"-"+Date.now();setProject(p=>({...p,tracks:[...p.tracks,{id,name:names[kind],detail:"Шинэ timeline layer",kind,clips:[]}]}));setActiveTrack(id);setNotice("Шинэ зам нэмэгдлээ.");}
+  function addClip(){if(!active)return;const id="clip-"+Date.now();setProject(p=>({...p,tracks:p.tracks.map(t=>t.id===active.id?{...t,clips:[...t.clips,{id,label:"Шинэ клип",start:Math.min(playhead,p.duration-1),duration:Math.min(8,p.duration-Math.min(playhead,p.duration-1)),color:t.kind==="video"?"blue":t.kind==="music"?"cyan":"purple"}]}:t)}));setActiveClip(id)}
+  function splitClip(){if(!clip||playhead<=clip.start+.5||playhead>=clip.start+clip.duration-.5){setNotice("Клипийг хуваахын тулд playhead-ийг клипийн дотор байрлуулна уу.");return}const rightId="clip-"+Date.now();setProject(p=>({...p,tracks:p.tracks.map(t=>({...t,clips:t.clips.flatMap(c=>c.id!==clip.id?[c]:[{...c,duration:playhead-c.start},{...c,id:rightId,label:c.label+" · 2",start:playhead,duration:c.start+c.duration-playhead}])}))}));setActiveClip(rightId);setNotice("Клип хоёр хэсэгт хуваагдлаа.")}
+  async function generateVoice(){if(!project.script.trim()||voiceBusy)return;setVoiceBusy(true);setVoiceUrl("");try{const r=await fetch("/api/generate/speech",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:project.script,language:"Mongolian",voice:project.voice,format:"mp3"})});const data=await r.json();if(!r.ok)throw new Error(data.error||"Дуу үүсгэх хүсэлт амжилтгүй.");const payload=data.data&&typeof data.data==="object"?data.data:data;const url=payload.audio_url||payload.url||payload.download_url;if(typeof url==="string"&&url.startsWith("http")){setVoiceUrl(url);setNotice("Хоолой үүсгэлээ. Сонсох боломжтой.")}else setNotice("Үйлчилгээ хүсэлтийг хүлээн авлаа. Audio URL буцаагаагүй тул provider-ийн хариуг шалгана уу.");}catch(e){setNotice(e instanceof Error?e.message:"Хоолой үүсгэхэд алдаа гарлаа.")}finally{setVoiceBusy(false)}}
+  async function exportVideo(){if(renderBusy)return;setRenderBusy(true);setRenderProgress(0);setRenderUrl("");setRenderStatus("Render хүсэлт илгээж байна…");try{const body={prompt:project.prompt+"\nNarration: "+project.script,durationSeconds:Math.max(3,Math.min(120,Math.round(project.duration))),aspectRatio:project.ratio,language:"Mongolian",projectType:"story",title:project.title,resolution:project.resolution,scene:{environment:project.environment,cameraMotion:project.camera,timeOfDay:"sunset",atmosphere:project.atmosphere,seed:42},beats:[{beat:project.title,purpose:project.script.slice(0,450),visualDirection:project.prompt,durationSeconds:Math.min(20,Math.max(3,Math.round(project.duration)))}]};const r=await fetch("/api/generate/video",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await r.json();if(!r.ok)throw new Error(data.error||"Render эхлүүлэхэд алдаа гарлаа.");const result=data.data&&typeof data.data==="object"?data.data:data;const id=result.job_id||result.id||result.request_id;if(typeof id!=="string"||!/^[a-f0-9]{32}$/i.test(id))throw new Error("Renderer job ID буцаасангүй. Provider-ийн response формат тохирохгүй байна.");setRenderStatus("Render ажиллаж байна…");for(let i=0;i<180;i++){await new Promise(resolve=>window.setTimeout(resolve,5000));const sr=await fetch("/api/generate/video/"+encodeURIComponent(id));const sd=await sr.json();if(!sr.ok)throw new Error(sd.error||"Render төлөв авахад алдаа гарлаа.");setRenderProgress(Math.max(0,Math.min(100,Number(sd.progress||0))));if(sd.status==="completed"){const url=typeof sd.videoUrl==="string"?sd.videoUrl:typeof sd.video_url==="string"?sd.video_url:"";if(url)setRenderUrl(url);setRenderStatus("Видео бэлэн.");setNotice("MP4 render амжилттай дууслаа.");return}if(sd.status==="failed")throw new Error(String(sd.error||"Render амжилтгүй."));}setRenderStatus("Render үргэлжилж байна. Дараа дахин шалгана уу.");}catch(e){setRenderStatus("Render алдаа");setNotice(e instanceof Error?e.message:"Видео экспорт амжилтгүй.")}finally{setRenderBusy(false)}}
 
-  return (
-    <main className="editor-shell min-h-screen text-slate-100">
-      <header className="editor-top">
-        <a href="/" className="brand"><span className="brand-mark">☔</span><b>RAINYVID</b></a>
-        <nav className="top-menu"><button>Файл</button><button>Засварлах</button><button>Харах</button><button>Хэрэгсэл</button><button>Цонх</button><button>Тусламж</button></nav>
-        <div className="project-status"><b>Төсөл: Туульс ба өв соёл (02:45)</b><span>Хадгалагдсан</span></div>
-        <div className="top-actions"><button className="export" onClick={() => setNotice("MP4 экспортын хүсэлт бэлэн. Render service-тэй холбох шаардлагатай.")}><Download size={15}/> MP4 Видео Гаргах</button><button onClick={() => setNotice("Төслийн хадгалалт UI-д бэлэн; project persistence холболт шаардлагатай.")}><Save size={15}/> Хадгалах</button><button onClick={() => setNotice("Хуваалцах холбоос үүсгэх backend холболт шаардлагатай.")}><Share2 size={15}/> Хуваалцах</button><span className="avatar">B</span></div>
-      </header>
+  return <main className="rv-app">
+    <header className="rv-topbar">
+      <a href="/" className="rv-brand"><span className="rv-brand-icon"><Cloud size={20}/></span><span>RAINY<span>VID</span></span><i>STUDIO</i></a>
+      <div className="rv-project-name"><span>ТӨСӨЛ</span><input aria-label="Төслийн нэр" value={project.title} onChange={e=>update("title",e.target.value)}/><small><span className="rv-dot"/> Автоматаар хадгалах унтраалттай</small></div>
+      <div className="rv-top-actions"><button className="rv-icon-btn" title="Тусламж"><CircleHelp size={17}/></button><button className="rv-secondary-btn" onClick={saveProject}><Save size={15}/>{saving?"Хадгалж байна":"Хадгалах"}</button><button className="rv-export-btn" onClick={exportVideo} disabled={renderBusy}><Download size={15}/>{renderBusy?"Render…":"MP4 экспорт"}</button><button className="rv-avatar">B</button></div>
+    </header>
 
-      <section className="editor-upper">
-        <aside className="tool-rail">
-          {[["Хөгжим", Music2, "music"], ["Шүлэг", AudioLines, "lyrics"], ["Өгүүлэмж", Captions, "story"], ["Монгол AI Хоолой", Mic2, "voice"], ["2D/3D Орчин", Layers3, "scene"], ["Үр нөлөө", WandSparkles, "effects"]].map(([label, Icon, id]: any) => <button key={id} className={tab === id ? "rail-item selected" : "rail-item"} onClick={() => setTab(id)}><Icon size={19}/><span>{label}</span></button>)}
-        </aside>
-
-        <aside className="voice-panel">
-          <div className="panel-heading">Монгол AI Хоолой</div>
-          <div className="panel-body">
-            <label className="field-label">Монгол AI Хоолой</label>
-            <button className="voice-select" onClick={() => setShowVoiceList(!showVoiceList)}>{voice}<ChevronDown size={15}/></button>
-            {showVoiceList && <div className="voice-options">{["Бат (Эрэгтэй, Хүрэн)", "Цэцгээ (Эмэгтэй, Яруу найраг)", "Болд (Гүн, Баритон)"].map(v => <button key={v} onClick={() => {setVoice(v);setShowVoiceList(false);}}>{v}</button>)}</div>}
-            <textarea className="script-input" value={script} onChange={e => setScript(e.target.value)} aria-label="Ярих текст"/>
-            <div className="slider-row"><label>Дууны өндөр<input type="range" min="0" max="100" value={volume} onChange={e=>setVolume(Number(e.target.value))}/></label><label>Хурд<input type="range" min="50" max="150" value={speed} onChange={e=>setSpeed(Number(e.target.value))}/></label></div>
-            <div className="field-label">Өнгө аяс</div><div className="tone-pills"><button>Хүрэн</button><button>Яруу</button><button>Сүрлэг</button></div>
-            <div className="wave-mini">{Array.from({length:48},(_,i)=><i key={i} style={{height:(7+Math.abs(Math.sin(i*1.7))*19)+"px"}}/>) }<span>00:24</span></div>
-            <button className="voice-generate" onClick={()=>setNotice("Монгол AI voice үүсгэх хүсэлт бэлэн. Speech API-г холбоно уу.")}><Sparkles size={15}/> Текстээс Хоолой үүсгэх</button>
-          </div>
-        </aside>
-
-        <section className="preview-panel">
-          <div className="preview-heading"><b>Урьдчилан Харах (2D/3D Найруулга)</b><span>{ratio} · 4K</span></div>
-          <div className="preview-stage">
-            <div className="scene-art">
-              <div className="sun-glow"/><div className="cloud cloud-a"/><div className="cloud cloud-b"/><div className="mountains"/><div className="hills"/><div className="grass"/>
-              <div className="ger"><div className="ger-roof"/><div className="ger-body"><div className="door"/></div><div className="smoke"/></div>
-              <div className="horse horse-one">♞</div><div className="horse horse-two">♞</div><div className="horse horse-three">♞</div><div className="horse horse-four">♞</div>
-              <div className="rain-lines"/>
-            </div>
-            <div className="preview-overlay"><span><Clapperboard size={14}/> Камерын өнцөг</span><div><button><Maximize size={14}/></button></div></div>
-            <div className="player-controls"><div className="scrub"><i style={{width:playhead+"%"}}/><button style={{left:playhead+"%"}} onClick={()=>setPlayhead(v=>Math.min(100,v+5))}/></div><div className="player-row"><div><button onClick={()=>setPlaying(!playing)}>{playing?<Pause size={17}/>:<Play size={17}/>}</button><button onClick={()=>setPlayhead(0)}>↻</button></div><b>00:{String(Math.round(playhead/100*165)).padStart(2,"0")} / {total}:00</b><div><button><Volume2 size={16}/></button><button><Maximize size={16}/></button></div></div></div>
-          </div>
+    <div className="rv-workspace">
+      <aside className="rv-left">
+        <nav className="rv-tool-rail">{([{id:"music",label:"Хөгжим",Icon:Music2},{id:"lyrics",label:"Шүлэг",Icon:AudioLines},{id:"story",label:"Өгүүлэмж",Icon:Captions},{id:"voice",label:"AI хоолой",Icon:Mic2},{id:"scene",label:"2D / 3D",Icon:Layers3},{id:"effects",label:"Эффект",Icon:WandSparkles}] as const).map(item=><button key={item.id} className={panel===item.id?"active":""} onClick={()=>setPanel(item.id)}><item.Icon size={19}/><span>{item.label}</span></button>)}</nav>
+        <section className="rv-control-panel">
+          <div className="rv-panel-title"><div><span className="rv-kicker">STUDIO TOOLS</span><h2>{panel==="voice"?"Монгол AI хоолой":panel==="scene"?"Орчин & камер":panel==="music"?"Хөгжим & микс":panel==="lyrics"?"Шүлэг & хадмал":panel==="story"?"Өгүүлэмж":"Дүрсний эффект"}</h2></div><button className="rv-icon-btn"><MoreHorizontal size={17}/></button></div>
+          {panel==="voice"&&<div className="rv-panel-content"><label className="rv-label">ДУУ ХООЛОЙ</label><select className="rv-select" value={project.voice} onChange={e=>update("voice",e.target.value)}><option value="default">Default · Монгол хэл</option><option value="bat">Бат · Эрэгтэй</option><option value="tsetseg">Цэцгээ · Эмэгтэй</option><option value="bold">Болд · Баритон</option></select><label className="rv-label">ЯРИХ ТЕКСТ</label><textarea className="rv-script" value={project.script} onChange={e=>update("script",e.target.value)} placeholder="Монгол хэлээр өгүүлэмжээ бичнэ үү…"/><div className="rv-slider-label"><span>Дууны түвшин</span><b>{project.volume}%</b></div><input className="rv-range" type="range" min="0" max="100" value={project.volume} onChange={e=>update("volume",Number(e.target.value))}/><div className="rv-slider-label"><span>Ярианы хурд</span><b>{project.speed}%</b></div><input className="rv-range" type="range" min="70" max="130" value={project.speed} onChange={e=>update("speed",Number(e.target.value))}/><button className="rv-primary-wide" onClick={generateVoice} disabled={voiceBusy||!project.script.trim()}><Sparkles size={16}/>{voiceBusy?"Үүсгэж байна…":"Текстээс хоолой үүсгэх"}</button>{voiceUrl&&<audio ref={audioRef} controls src={voiceUrl} className="rv-audio"/>}</div>}
+          {panel==="scene"&&<div className="rv-panel-content"><label className="rv-label">ОРЧНЫ ТӨРӨЛ</label><select className="rv-select" value={project.environment} onChange={e=>update("environment",e.target.value)}>{["auto","mountains","forest","desert","ocean","city","space"].map(x=><option key={x} value={x}>{({auto:"Автоматаар",mountains:"Уул нуруу",forest:"Ой мод",desert:"Цөл",ocean:"Далай",city:"Хот",space:"Сансар"} as any)[x]}</option>)}</select><label className="rv-label">АТМОСФЕР</label><select className="rv-select" value={project.atmosphere} onChange={e=>update("atmosphere",e.target.value)}>{["clear","mist","fog","storm","dust"].map(x=><option key={x} value={x}>{({clear:"Цэлмэг",mist:"Манан",fog:"Өтгөн манан",storm:"Аадар бороо",dust:"Шороон шуурга"} as any)[x]}</option>)}</select><label className="rv-label">КАМЕРЫН ХӨДӨЛГӨӨН</label><select className="rv-select" value={project.camera} onChange={e=>update("camera",e.target.value)}>{["dolly","orbit","pan","crane","static"].map(x=><option key={x} value={x}>{x.toUpperCase()}</option>)}</select><label className="rv-label">ХАРЬЦАА</label><div className="rv-segment">{(["16:9","9:16","1:1"] as const).map(x=><button key={x} className={project.ratio===x?"selected":""} onClick={()=>update("ratio",x)}>{x}</button>)}</div><label className="rv-label">НЯГТРАЛ</label><div className="rv-segment"><button className={project.resolution==="720p"?"selected":""} onClick={()=>update("resolution","720p")}>720p</button><button className={project.resolution==="1080p"?"selected":""} onClick={()=>update("resolution","1080p")}>1080p</button></div></div>}
+          {panel==="music"&&<div className="rv-panel-content"><div className="rv-empty-art"><Music2 size={30}/><b>Хөгжмийн track</b><span>Timeline дээр хөгжим нэмээд FFmpeg mixer ашиглана.</span></div><button className="rv-secondary-wide" onClick={()=>addTrack("music")}><Plus size={15}/> Хөгжмийн зам нэмэх</button><p className="rv-hint">Одоогийн timeline mixer нь аудио файлын зам, gain, fade болон ducking тохиргоог хүлээн авна.</p></div>}
+          {panel==="lyrics"&&<div className="rv-panel-content"><label className="rv-label">ШҮЛЭГ / ДУУНЫ ҮГ</label><textarea className="rv-script" value={project.script} onChange={e=>update("script",e.target.value)}/><div className="rv-empty-art compact"><Captions size={26}/><b>Word-level sync</b><span>Аудио + lyrics оруулж Phrasync / faster-whisper alignment ашиглана.</span></div><button className="rv-secondary-wide" onClick={()=>addTrack("narration")}><Plus size={15}/> Хадмалын зам нэмэх</button></div>}
+          {panel==="story"&&<div className="rv-panel-content"><label className="rv-label">ВИЗУАЛ САНАА</label><textarea className="rv-script" value={project.prompt} onChange={e=>update("prompt",e.target.value)} placeholder="Scene, camera, light, atmosphere…"/><label className="rv-label">ҮРГЭЛЖЛЭХ ХУГАЦАА · {fmt(project.duration)}</label><input className="rv-range" type="range" min="3" max="120" value={project.duration} onChange={e=>update("duration",Number(e.target.value))}/><button className="rv-secondary-wide" onClick={()=>addTrack("text")}><Plus size={15}/> Гарчгийн зам нэмэх</button></div>}
+          {panel==="effects"&&<div className="rv-panel-content"><div className="rv-effect-grid">{["Film grain","Glow","Vignette","Motion blur","Depth haze","Color grade"].map(x=><button key={x} onClick={()=>setNotice(x+" эффект сонгогдлоо. Render graph холболт шаардлагатай.")}><WandSparkles size={16}/>{x}</button>)}</div><p className="rv-hint">Эффектүүдийн UI бэлэн. Бодит pixel processing нь render backend-ийн effect graph-оор холбогдоно.</p></div>}
         </section>
+      </aside>
 
-        {showInspector && <aside className="inspector-panel">
-          <div className="panel-heading">Тохируулалт & Тохиргоо</div>
-          <details open><summary><Settings2 size={15}/> 3D Камер & Байрлал</summary><div className="inspector-content"><label>Байршил</label><div className="xyz"><input defaultValue="0.00"/><input defaultValue="0.00"/><input defaultValue="0.00"/></div><label>Focal Length <b>100</b></label><input type="range" defaultValue="40"/><label>Борооны эрчим <b>{rain}</b></label><input type="range" value={rain} onChange={e=>setRain(Number(e.target.value))}/><label>Орчны төлөв</label><select defaultValue="storm"><option value="storm">Бороотой</option><option>Манантай</option><option>Цэлмэг</option><option>Цастай</option></select></div></details>
-          <details open><summary><span>Ｔ</span> Текст & Шүлэг</summary><div className="inspector-content"><label>Агуулга</label><input defaultValue="Steadord"/><label>Typography</label><select><option>Кинематик</option><option>Minimal</option><option>Serif</option></select><label>Timing</label><input defaultValue="00:00"/></div></details>
-          <details open><summary><SlidersHorizontal size={15}/> Хөдөлгөөн (Animation)</summary><div className="inspector-content"><label>Easing Curves</label><div className="easing">{["⌁","⌇","⌒","∿"].map(x=><button key={x}>{x}</button>)}</div><label>Speed Remp</label><select><option>Auto</option><option>Linear</option><option>Ease in</option></select></div></details>
-        </aside>}
-      </section>
-
-      <section className="timeline-panel">
-        <div className="timeline-toolbar"><b>Олон замын цагийн шугам</b><div><button><Scissors size={14}/> Хайч</button><button><Layers3 size={14}/> Хуваах</button><button><WandSparkles size={14}/> Түлхүүр цэг</button><button>◧ Шилжилт</button><button onClick={()=>setZoom(v=>Math.max(25,v-10))}><ZoomOut size={15}/></button><input aria-label="Timeline zoom" type="range" min="25" max="100" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><button onClick={()=>setZoom(v=>Math.min(100,v+10))}><ZoomIn size={15}/></button></div></div>
-        <div className="timeline-body"><div className="track-labels"><div className="ruler-label">00:00</div>{tracks.map(track=>{const Icon=icons[track.kind];return <button key={track.id} onClick={()=>setActiveTrack(track.id)} className={activeTrack===track.id?"track-label active":"track-label"}><Icon size={17}/><span><b>{track.name}</b><small>{track.detail}</small></span></button>})}<button className="add-track" onClick={()=>addTrack("text")}><Plus size={14}/> Track нэмэх</button></div>
-          <div className="tracks-canvas"><div className="ruler">{["00:00","00:10","00:20","00:30","00:40","00:50","01:00","01:10"].map(t=><span key={t}>{t}</span>)}</div><div className="playhead" style={{left:playhead+"%"}}/><div className="track-rows">{tracks.map(track=><div key={track.id} className={"track-row "+track.kind}>{track.clips.map((clip,i)=><button key={i} className={"clip "+track.kind} style={{width:(clip.width*zoom/62)+"%"}} onClick={()=>setActiveTrack(track.id)}><span>{clip.label}</span>{track.kind==="voice"||track.kind==="music"||track.kind==="sfx"?<div className="clip-wave">{Array.from({length:72},(_,j)=><i key={j} style={{height:(3+Math.abs(Math.sin(j*.7+i))*14)+"px"}}/>)}</div>:null}</button>)}</div>)}</div></div>
+      <section className="rv-center">
+        <div className="rv-preview-head"><div><span className="rv-kicker">LIVE CANVAS</span><b>Урьдчилан харах</b><span className="rv-preview-tag">{project.ratio} · {project.resolution}</span></div><div><button className="rv-icon-btn" onClick={()=>setInspector(v=>!v)} title="Inspector"><SlidersHorizontal size={17}/></button><button className="rv-icon-btn" title="Дэлгэц дүүргэх"><Maximize2 size={17}/></button></div></div>
+        <div className={"rv-canvas "+(project.ratio==="9:16"?"portrait":project.ratio==="1:1"?"square":"")}>
+          <div className="rv-canvas-sky"><div className="rv-sun"/><div className="rv-cloud c1"/><div className="rv-cloud c2"/><div className="rv-cloud c3"/><div className="rv-ridge r1"/><div className="rv-ridge r2"/><div className="rv-steppe"/><div className="rv-ger"><div className="rv-ger-top"/><div className="rv-ger-base"/><div className="rv-ger-door"/></div><div className="rv-horse h1">♞</div><div className="rv-horse h2">♞</div><div className="rv-horse h3">♞</div><div className="rv-rain"/></div>
+          <div className="rv-canvas-caption"><span>SCENE 01 / 03</span><b>{project.title}</b><small>{project.prompt.slice(0,100)}</small></div>
+          <div className="rv-canvas-tools"><span><Clapperboard size={13}/> CPU PROCEDURAL PREVIEW</span><span>24 FPS</span></div>
+          <div className="rv-player"><div className="rv-player-track"><i style={{width:(playhead/project.duration*100)+"%"}}/><input aria-label="Preview timeline" type="range" min="0" max={project.duration} step=".25" value={playhead} onChange={e=>setPlayhead(Number(e.target.value))}/></div><div className="rv-player-controls"><div><button onClick={()=>setPlaying(v=>!v)}>{playing?<Pause size={17}/>:<Play size={17}/>}</button><button onClick={()=>setPlayhead(0)}><Square size={13}/></button><span>{fmt(playhead)} <i>/</i> {fmt(project.duration)}</span></div><div><button><Volume2 size={16}/></button><button onClick={()=>setNotice("Preview canvas fullscreen нь browser fullscreen command-аар нээгдэнэ.")}><Maximize2 size={16}/></button></div></div></div>
         </div>
+        <div className="rv-bottom-status"><span><i className="rv-dot"/> CPU renderer ready</span><span>Blender · HyperFrames · FFmpeg</span><span>Project local</span></div>
       </section>
-      <div className="editor-footer"><span>Төлөвлөсөн үргэлжлэх хугацаа: 02:45</span><span>Сонгосон зам: {active.name}</span><span>CPU render · GPU шаардлагагүй</span></div>
-      {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
-    </main>
-  );
+
+      {inspector&&<aside className="rv-inspector"><div className="rv-panel-title"><div><span className="rv-kicker">PROPERTIES</span><h2>Тохиргоо</h2></div><button className="rv-icon-btn" onClick={()=>setInspector(false)}><ChevronRight size={17}/></button></div><section className="rv-inspector-section"><h3><Settings2 size={15}/> Төслийн тохиргоо</h3><label className="rv-label">НЭР</label><input className="rv-input" value={project.title} onChange={e=>update("title",e.target.value)}/><label className="rv-label">ХУГАЦАА</label><input className="rv-input" type="number" min="3" max="120" value={project.duration} onChange={e=>update("duration",Math.max(3,Math.min(120,Number(e.target.value)||3)))}/></section><section className="rv-inspector-section"><h3><Layers3 size={15}/> Сонгосон зам</h3><div className="rv-selected-card"><b>{active?.name||"Зам сонгоогүй"}</b><span>{active?.detail||"Timeline-ээс зам сонгоно уу"}</span></div>{clip&&<><label className="rv-label">КЛИПИЙН НЭР</label><input className="rv-input" value={clip.label} onChange={e=>setProject(p=>({...p,tracks:p.tracks.map(t=>({...t,clips:t.clips.map(c=>c.id===clip.id?{...c,label:e.target.value}:c)}))}))}/><label className="rv-label">ЭХЛЭХ · {fmt(clip.start)}</label><label className="rv-label">ҮРГЭЛЖЛЭХ · {fmt(clip.duration)}</label></>}</section><section className="rv-inspector-section"><h3><Sparkles size={15}/> Экспорт</h3><div className="rv-export-spec"><span>Формат</span><b>H.264 · MP4</b><span>Frame rate</span><b>24 FPS</b><span>Render engine</span><b>CPU only</b></div>{renderBusy&&<><div className="rv-progress"><i style={{width:renderProgress+"%"}}/></div><small>{renderStatus} {renderProgress}%</small></>}{renderStatus&&!renderBusy&&<small className="rv-render-state">{renderStatus}</small>}{renderUrl&&<a className="rv-download-link" href={renderUrl} download><Download size={14}/> MP4 татах</a>}<button className="rv-primary-wide" onClick={exportVideo} disabled={renderBusy}><Download size={15}/>{renderBusy?"Render ажиллаж байна":"Видео экспортлох"}</button></section></aside>}
+    </div>
+
+    <section className="rv-timeline">
+      <div className="rv-timeline-toolbar"><div><b>Олон замт цагийн шугам</b><span className="rv-duration-pill">{fmt(project.duration)}</span></div><div className="rv-edit-tools"><button onClick={splitClip}><Scissors size={15}/> Хуваах</button><button onClick={addClip}><Plus size={15}/> Клип</button><button onClick={()=>setNotice("Undo/Redo history дараагийн шатанд нэмэгдэнэ.")}><Undo2 size={15}/></button><button onClick={()=>setNotice("Undo/Redo history дараагийн шатанд нэмэгдэнэ.")}><Redo2 size={15}/></button><i/><button onClick={()=>setZoom(v=>Math.max(.5,v-.1))}><ZoomOut size={15}/></button><input aria-label="Timeline zoom" type="range" min=".5" max="2" step=".1" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/><button onClick={()=>setZoom(v=>Math.min(2,v+.1))}><ZoomIn size={15}/></button><button onClick={()=>setMenu(v=>!v)}><MoreHorizontal size={17}/></button>{menu&&<div className="rv-add-menu">{(["video","text","voice","narration","music","sfx"] as Kind[]).map(k=><button key={k} onClick={()=>{addTrack(k);setMenu(false)}}>+ {({video:"Дүрс",text:"Текст",voice:"AI хоолой",narration:"Хадмал",music:"Хөгжим",sfx:"Эффект"} as any)[k]}</button>)}</div>}</div></div>
+      <div className="rv-timeline-scroll"><div className="rv-timeline-grid"><div className="rv-track-gutter"><div className="rv-ruler-spacer">TRACKS</div>{project.tracks.map(t=>{const Icon=icons[t.kind];return <button key={t.id} className={activeTrack===t.id?"rv-track-label selected":"rv-track-label"} onClick={()=>setActiveTrack(t.id)}><Icon size={16}/><span><b>{t.name}</b><small>{t.detail}</small></span><MoreHorizontal size={14}/></button>})}<button className="rv-add-track" onClick={()=>addTrack("text")}><Plus size={14}/> Track нэмэх</button></div><div className="rv-track-area"><div className="rv-ruler">{Array.from({length:Math.ceil(project.duration/10)+1},(_,i)=><span key={i}>{fmt(i*10)}</span>)}</div><div className="rv-playhead" style={{left:(playhead/project.duration*100)+"%"}}/><div className="rv-track-rows">{project.tracks.map(t=><div className="rv-track-row" key={t.id}>{t.clips.map(c=><button key={c.id} className={"rv-clip "+c.color+(activeClip===c.id?" active":"")} style={{left:(c.start/project.duration*100)+"%",width:(c.duration/project.duration*100)+"%",transform:"none"}} onClick={()=>{setActiveTrack(t.id);setActiveClip(c.id)}}><span>{c.label}</span>{["voice","music","sfx"].includes(t.kind)&&<i className="rv-waveform">{Array.from({length:36},(_,i)=><em key={i} style={{height:(5+Math.abs(Math.sin(i*.67+c.start))*19)+"%"}}/>)}</i>}</button>)}</div>)}</div></div></div></div>
+    </section>
+    <footer className="rv-footer"><span>RAINYVID Studio <i>v0.3</i></span><span>Local project · GPU шаардлагагүй · Render нь тохируулсан backend ашиглана</span><span>{project.tracks.length} tracks · {fmt(project.duration)}</span></footer>
+    {notice&&<div className="rv-toast" role="status"><Check size={16}/>{notice}<button onClick={()=>setNotice("")}>×</button></div>}
+  </main>;
 }
