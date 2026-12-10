@@ -1,6 +1,6 @@
 FROM python:3.10-slim
 ENV PYTHONUNBUFFERED=1 HF_HOME=/models/huggingface TTS_HOME=/models/tts
-RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng libsndfile1 ffmpeg && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends git espeak-ng libsndfile1 ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r requirements.txt
