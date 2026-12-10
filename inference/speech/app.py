@@ -29,7 +29,7 @@ class SpeechRequest(BaseModel):
     text: str = Field(min_length=1, max_length=12000)
     language: str = Field(min_length=2, max_length=48)
     voice: str | None = None
-    format: str = Field(default="wav", pattern="^(wav|mp3|ogg)$")
+    format: str = Field(default="wav", pattern="^wav$")
     voice_profile_id: str | None = None
 
 def get_kokoro(language: str):
