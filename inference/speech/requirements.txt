@@ -6,7 +6,7 @@ numpy==1.26.4
 torch==2.5.1+cpu
 torchaudio==2.5.1+cpu
 TTS==0.22.0
-transformers>=4.33.0,<5
+transformers==4.46.3
 huggingface_hub>=0.28.1,<1
 faster-whisper>=1.1.0
 rapidfuzz>=3.9.0
