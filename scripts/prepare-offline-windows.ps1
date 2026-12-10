@@ -43,6 +43,8 @@ Download-File $EspeakUrl $EspeakMsi
 $EspeakHash = (Get-FileHash $EspeakMsi -Algorithm SHA256).Hash
 if ($EspeakHash -ne $EspeakSha256) { throw "eSpeak NG MSI checksum mismatch." }
 Download-File $VcRedistUrl $VcRedist
+$VcSignature = Get-AuthenticodeSignature $VcRedist
+if ($VcSignature.Status -ne "Valid" -or $VcSignature.SignerCertificate.Subject -notmatch "Microsoft") { throw "Microsoft VC++ runtime signature validation failed." }
 
 $BlenderExtract = Join-Path $Temp "blender"
 $FfmpegExtract = Join-Path $Temp "ffmpeg"
