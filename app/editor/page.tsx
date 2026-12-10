@@ -37,7 +37,14 @@ export default function EditorPage(){
   const [panel,setPanel]=useState<"voice"|"music"|"lyrics"|"story"|"scene"|"effects">("voice");
   const [notice,setNotice]=useState("");
   const [saving,setSaving]=useState(false);
-  const [voiceBusy,setVoiceBusy]=useState(false);\n  const [speechLanguage,setSpeechLanguage]=useState("mn");\n  const [voiceProfiles,setVoiceProfiles]=useState<Array<{id:string;name:string;language:string;engine:string}>>([]);\n  const [selectedVoiceProfile,setSelectedVoiceProfile]=useState("");\n  const [cloneName,setCloneName]=useState("");\n  const [cloneLanguage,setCloneLanguage]=useState("en");\n  const [cloneBusy,setCloneBusy]=useState(false);\n  const [voiceConsent,setVoiceConsent]=useState(false);
+  const [voiceBusy,setVoiceBusy]=useState(false);
+  const [speechLanguage,setSpeechLanguage]=useState("mn");
+  const [voiceProfiles,setVoiceProfiles]=useState<Array<{id:string;name:string;language:string;engine:string}>>([]);
+  const [selectedVoiceProfile,setSelectedVoiceProfile]=useState("");
+  const [cloneName,setCloneName]=useState("");
+  const [cloneLanguage,setCloneLanguage]=useState("en");
+  const [cloneBusy,setCloneBusy]=useState(false);
+  const [voiceConsent,setVoiceConsent]=useState(false);
   const [alignmentBusy,setAlignmentBusy]=useState(false);
   const [alignmentResult,setAlignmentResult]=useState<any>(null);
   const [renderBusy,setRenderBusy]=useState(false);
@@ -55,7 +62,8 @@ export default function EditorPage(){
   useEffect(()=>{try{const saved=localStorage.getItem(STORAGE_KEY);if(saved){const parsed=JSON.parse(saved) as Project;if(parsed?.tracks?.length)setProject(parsed)}}catch{}},[]);
   useEffect(()=>{if(!playing)return;const timer=window.setInterval(()=>setPlayhead(v=>v>=project.duration?0:v+.25),250);return()=>window.clearInterval(timer)},[playing,project.duration]);
   useEffect(()=>{if(notice){const timer=window.setTimeout(()=>setNotice(""),4500);return()=>window.clearTimeout(timer)}},[notice]);
-  useEffect(()=>{if(audioRef.current){audioRef.current.volume=project.volume/100;audioRef.current.playbackRate=project.speed/100}},[voiceUrl,project.volume,project.speed]);\n  useEffect(()=>{fetch("/api/voices").then(r=>r.json()).then(d=>setVoiceProfiles(Array.isArray(d.profiles)?d.profiles:[])).catch(()=>{})},[]);
+  useEffect(()=>{if(audioRef.current){audioRef.current.volume=project.volume/100;audioRef.current.playbackRate=project.speed/100}},[voiceUrl,project.volume,project.speed]);
+  useEffect(()=>{fetch("/api/voices").then(r=>r.json()).then(d=>setVoiceProfiles(Array.isArray(d.profiles)?d.profiles:[])).catch(()=>{})},[]);
 
   function saveProject(){setSaving(true);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(project));setNotice("Төсөл энэ төхөөрөмжид хадгалагдлаа.")}catch{setNotice("Хадгалах боломжгүй. Browser storage дүүрсэн байж магадгүй.")}finally{setSaving(false)}}
   function addTrack(kind:Kind){const names:Record<Kind,string>={video:"Нэмэлт дүрс",text:"Текст ба гарчиг",voice:"Монгол AI хоолой",narration:"Шүлэг & хадмал",music:"Хөгжим",sfx:"Дууны эффект"};const id=kind+"-"+Date.now();setProject(p=>({...p,tracks:[...p.tracks,{id,name:names[kind],detail:"Шинэ timeline layer",kind,clips:[]}]}));setActiveTrack(id);setNotice("Шинэ зам нэмэгдлээ.");}
