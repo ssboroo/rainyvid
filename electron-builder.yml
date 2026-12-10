@@ -5,6 +5,8 @@ directories:
 files:
   - desktop/main.cjs
 extraResources:
+  - from: offline-runtime
+    to: runtime
   - from: .next/standalone
     to: app
   - from: .next/static
