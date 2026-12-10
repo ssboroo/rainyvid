@@ -3,12 +3,9 @@ uvicorn[standard]==0.34.0
 misaki==0.9.4
 num2words>=0.5.14
 spacy>=3.7,<4
-pyopenjtalk>=0.3.4
 jieba>=0.42
-ordered-set>=4
 pypinyin>=0.50
 cn2an>=0.5.22
-pypinyin-dict>=0.8
 loguru>=0.7
 soundfile>=0.13.1
 numpy==1.26.4
