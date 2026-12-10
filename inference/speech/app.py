@@ -43,9 +43,8 @@ def list_mongolian_voices():
     get_mongolian()
     return {"ok": True, "language": "mn", "engine": "Mongolian VITS CPU", "voices": [{"id": f"speaker_{i}", "label": f"Монгол хоолой {i + 1:02d}"} for i, _ in enumerate(mongolian_speakers)]}
 KOKORO_LANGS = {
-    "en": ("a", "af_heart"), "en-us": ("a", "af_heart"), "en-gb": ("b", "bf_emma"),
-    "es": ("e", "ef_dora"), "fr": ("f", "ff_siwis"), "hi": ("h", "hf_alpha"),
-    "it": ("i", "if_sara"), "pt": ("p", "pf_dora"), "ja": ("j", "jf_alpha"), "zh": ("z", "zf_xiaobei"), "zh-cn": ("z", "zf_xiaobei")
+    "en": ("a", "af_heart"),
+    "zh": ("z", "zf_xiaobei"),
 }
 
 class SpeechRequest(BaseModel):
