@@ -32,6 +32,7 @@ The intended end-user experience is one NSIS installer. It must bundle Electron/
 Build on a connected Windows build machine after staging the portable binaries and model caches described in [offline-assets](offline-assets/README.md):
 
 ```powershell
+python -m pip install -r scripts/offline-assets-requirements.txt
 python scripts/fetch-offline-models.py
 npm run desktop:pack:offline
 ```
