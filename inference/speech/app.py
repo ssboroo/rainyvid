@@ -8,11 +8,13 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from lyrics import router as lyrics_router
+from voices import router as voices_router, synthesize_cloned
 
 OUTPUT_DIR = Path(os.getenv("AUDIO_OUTPUT_DIR", "/data/audio"))
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(title="RAINYVID Open Speech and Lyrics Worker", version="0.2.0")
 app.include_router(lyrics_router)
+app.include_router(voices_router)
 kokoro_pipelines = {}
 mongolian_synth = None
 mongolian_speaker = None
@@ -27,7 +29,7 @@ class SpeechRequest(BaseModel):
     text: str = Field(min_length=1, max_length=12000)
     language: str = Field(min_length=2, max_length=48)
     voice: str | None = None
-    format: str = Field(default="wav", pattern="^(wav|mp3|ogg)$")
+    format: str = Field(default="wav", pattern="^(wav|mp3|ogg)$")\n    voice_profile_id: str | None = None
 
 def get_kokoro(language: str):
     from kokoro import KPipeline
@@ -52,7 +54,7 @@ def get_mongolian():
 
 @app.get("/health")
 def health():
-    return {"ok": True, "service": "open-tts", "kokoro_languages": sorted(KOKORO_LANGS), "mongolian_model": "Bokhbat/mongolian-vits-tts"}
+    return {"ok": True, "service": "open-tts", "kokoro_languages": sorted(KOKORO_LANGS), "voice_library": "/v1/voices", "mongolian_model": "Bokhbat/mongolian-vits-tts"}
 
 @app.post("/v1/speech/synthesize")
 def synthesize(request: SpeechRequest):
@@ -60,7 +62,7 @@ def synthesize(request: SpeechRequest):
     job_id = uuid.uuid4().hex
     output = OUTPUT_DIR / f"{job_id}.wav"
     try:
-        if language in {"mn", "mongolian"}:
+        if request.voice_profile_id:\n            sample_rate = synthesize_cloned(request.text, language, request.voice_profile_id, output)\n            audio = sf.read(str(output), dtype="float32")[0]\n        elif language in {"mn", "mongolian"}:
             synth = get_mongolian()
             audio = synth.tts(request.text, speaker_name=mongolian_speaker)
             sample_rate = 22050
