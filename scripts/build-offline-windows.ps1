@@ -74,7 +74,8 @@ foreach ($required in @(
     (Join-Path $Runtime "ffmpeg/ffprobe.exe"),
   (Join-Path $Runtime "redistributables/vc_redist.x64.exe"),
   (Join-Path $Runtime "models/MODEL-LICENSES/README.md"),
-  (Join-Path $Runtime "models/MODEL-LICENSES/MODEL-VERSIONS.txt")
+  (Join-Path $Runtime "models/MODEL-LICENSES/MODEL-VERSIONS.txt"),
+  (Join-Path $Runtime "models/MODEL-LICENSES/python-speech-licenses.md")
 )) { Require-Path $required "packaged runtime executable" }
 
 Require-Path (Join-Path $Runtime "models/MODEL-LICENSES/MODEL-VERSIONS.txt") "packaged model revision manifest"
