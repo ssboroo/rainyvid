@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from hyperframes import render_hyperframes
 from pipeline import describe_pipeline
+from engine_policy import select_engine
 from timeline import TimelineProject, mix_audio_tracks
 
 OUT = Path(os.getenv("VIDEO_OUTPUT_DIR", "/data/videos"))
@@ -59,6 +60,7 @@ class RenderRequest(BaseModel):
     lyrics: list[LyricCue] = Field(default_factory=list, max_length=500)
     style: str = Field(default="cinematic", max_length=32)
     resolution: str = Field(default="720p", pattern="^(720p|1080p)$")
+    compute_profile: Literal["auto", "eco", "balanced", "quality"] = "auto"
     scene: SceneDescription = Field(default_factory=SceneDescription)
 
 def font(size: int, bold: bool = False):
@@ -216,7 +218,10 @@ def render(job_id: str, req: RenderRequest):
         sizes = {"720p": {"16:9": (1280,720), "9:16": (720,1280), "1:1": (960,960)}, "1080p": {"16:9": (1920,1080), "9:16": (1080,1920), "1:1": (1440,1440)}}
         width, height = sizes[req.resolution][req.aspect_ratio]
         total = req.duration_seconds * FPS
-        backend = os.getenv("VIDEO_RENDER_BACKEND", "pillow").lower()
+        policy = select_engine(req.model_dump(), os.getenv("VIDEO_RENDER_BACKEND", "auto").lower())
+        backend = policy["backend"]
+        with lock:
+            jobs[job_id].update(engine=backend, profile=policy["profile"], workers=policy["workers"], engine_reason=policy["reason"], available_ram_bytes=policy["available_ram_bytes"])
         if backend == "hyperframes":
             output = OUT / f"{job_id}.mp4"
             result = render_hyperframes(req.model_dump(), output, temp)
@@ -253,14 +258,15 @@ def render(job_id: str, req: RenderRequest):
 
 @app.get("/health")
 def health():
-    backend = os.getenv("VIDEO_RENDER_BACKEND", "pillow").lower()
+    policy = select_engine({}, os.getenv("VIDEO_RENDER_BACKEND", "auto").lower())
+    backend = policy["backend"]
     blender_bin = os.getenv("BLENDER_BIN", "blender")
     blender_path = blender_bin if Path(blender_bin).is_file() else shutil.which(blender_bin)
     hyperframes_bin = os.getenv("HYPERFRAMES_BIN") or shutil.which("hyperframes") or shutil.which("npx")
     engines = {"hyperframes": "HyperFrames HTML/CSS + Chromium software + FFmpeg",
                "blender": "Blender Cycles CPU + FFmpeg", "pillow": "Pillow + NumPy + FFmpeg"}
     return {"ok": True, "service": "rainyvid-code-renderer", "gpu_required": False,
-            "backend": backend, "blender_available": bool(blender_path),
+            "backend": backend, "profile": policy["profile"], "workers": policy["workers"], "engine_reason": policy["reason"], "available_ram_bytes": policy["available_ram_bytes"], "blender_available": bool(blender_path),
             "hyperframes_available": bool(hyperframes_bin),
             "engine": engines.get(backend, "Unknown renderer backend"),
             "fps": FPS, "resolutions": ["720p", "1080p"],
@@ -293,7 +299,7 @@ def get_video(job_id: str):
 
 @app.get("/v1/pipeline")
 def pipeline_info():
-    return {"stages": describe_pipeline(), "available_engines": ["hyperframes", "blender", "pillow"], "gpu_required": False}
+    return {"stages": describe_pipeline(), "available_engines": ["hyperframes", "blender", "pillow"], "resource_policy": select_engine({}, os.getenv("VIDEO_RENDER_BACKEND", "auto").lower()), "gpu_required": False}
 
 @app.post("/v1/timeline/validate")
 def validate_timeline(project: TimelineProject):
