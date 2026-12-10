@@ -106,29 +106,43 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "Electron application packaging failed." }
 } finally { Pop-Location }
 if (-not (Test-Path (Join-Path $UnpackedApp "RAINYVID.exe"))) { throw "Electron win-unpacked application was not created." }
-$ISCCCandidates = [System.Collections.Generic.List[string]]::new()
-$ProgramFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
-$ProgramFilesNative = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
-foreach ($base in @($ProgramFilesX86, $ProgramFilesNative)) {
-  if ([string]::IsNullOrWhiteSpace($base)) { continue }
-  foreach ($version in @("Inno Setup 6", "Inno Setup 7")) {
-    $candidate = Join-Path -Path $base -ChildPath (Join-Path $version "ISCC.exe")
-    if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and -not $ISCCCandidates.Contains($candidate)) {
-      $ISCCCandidates.Add((Resolve-Path -LiteralPath $candidate).Path)
-    }
+$ISCCPath = $null
+$ISCCSearchRoots = @(
+  (Join-Path $env:ProgramFiles 'Inno Setup 6'),
+  (Join-Path $env:ProgramFiles 'Inno Setup 7'),
+  (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6'),
+  (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 7'),
+  (Join-Path $env:ChocolateyInstall 'lib/innosetup/tools')
+) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+
+# Prefer the standard Chocolatey install locations, then search PATH.
+foreach ($directory in $ISCCSearchRoots) {
+  $candidate = Join-Path -Path $directory -ChildPath 'ISCC.exe'
+  if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+    $ISCCPath = (Get-Item -LiteralPath $candidate).FullName
+    break
   }
 }
-$CommandISCC = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
-if ($CommandISCC -and $CommandISCC.Source -and -not $ISCCCandidates.Contains($CommandISCC.Source)) {
-  $ISCCCandidates.Add($CommandISCC.Source)
+if (-not $ISCCPath) {
+  $command = Get-Command -Name 'ISCC.exe' -CommandType Application -ErrorAction SilentlyContinue |
+    Select-Object -First 1
+  if ($command) {
+    $ISCCPath = $command.Path
+    if (-not $ISCCPath) { $ISCCPath = $command.Source }
+  }
 }
-if ($ISCCCandidates.Count -eq 0) {
-  throw "Inno Setup 6.5.2+ compiler (ISCC.exe) was not found. Checked Program Files (x86), Program Files, and PATH."
+if ([string]::IsNullOrWhiteSpace($ISCCPath) -or
+    -not (Test-Path -LiteralPath $ISCCPath -PathType Leaf)) {
+  throw "Inno Setup compiler ISCC.exe was not found. Searched: $($ISCCSearchRoots -join '; ') and PATH."
 }
-$ISCC = $ISCCCandidates[0]
-if (-not (Test-Path -LiteralPath $ISCC -PathType Leaf)) { throw "Resolved Inno Setup compiler path is invalid: [$ISCC]" }
-Write-Host "Building large offline installer with [$ISCC] ..." -ForegroundColor Green
-& "$ISCC" (Join-Path $Root "installer/RAINYVID.iss")
+$ISCCPath = (Get-Item -LiteralPath $ISCCPath).FullName
+$IssScript = Join-Path $Root 'installer/RAINYVID.iss'
+if (-not (Test-Path -LiteralPath $IssScript -PathType Leaf)) {
+  throw "Inno Setup script not found: $IssScript"
+}
+Write-Host "Resolved ISCC executable: [$ISCCPath]" -ForegroundColor Green
+Write-Host "Compiling installer script: [$IssScript]" -ForegroundColor Green
+& $ISCCPath $IssScript
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
 $Setup = Join-Path $ReleaseDir "RAINYVID_Setup.exe"
 if (-not (Test-Path $Setup)) { throw "Inno Setup did not produce RAINYVID_Setup.exe." }
