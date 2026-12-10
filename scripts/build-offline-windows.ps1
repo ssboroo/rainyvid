@@ -25,6 +25,9 @@ function Invoke-Venv([string]$Python, [string[]]$Arguments) {
 
 Require-Path (Join-Path $Assets "blender/blender.exe") "portable Blender"
 Require-Path (Join-Path $Assets "ffmpeg/ffmpeg.exe") "FFmpeg"
+Require-Path (Join-Path $Assets "espeak-ng/espeak-ng.exe") "portable eSpeak NG"
+Require-Path (Join-Path $Assets "espeak-ng/libespeak-ng.dll") "eSpeak NG phonemizer library"
+Require-Path (Join-Path $Assets "redistributables/vc_redist.x64.exe") "bundled Microsoft VC++ runtime"
 Require-Path (Join-Path $Assets "models/huggingface/hub") "Hugging Face hub model cache"
 Require-Path (Join-Path $Assets "models/MODEL-LICENSES/README.md") "model license and attribution inventory"
 
@@ -37,7 +40,7 @@ foreach ($model in $RequiredModels) {
 }
 
 if (Test-Path $Runtime) { Remove-Item $Runtime -Recurse -Force }
-$RuntimeDirs = @("renderer", "speech", "blender", "ffmpeg", "models")
+$RuntimeDirs = @("renderer", "speech", "blender", "ffmpeg", "espeak-ng", "redistributables", "models")
 foreach ($dir in $RuntimeDirs) { New-Item -ItemType Directory -Force -Path (Join-Path $Runtime $dir) | Out-Null }
 
 # CPU procedural renderer: Python 3.11.
@@ -54,13 +57,18 @@ Copy-Item (Join-Path $Root "dist/speech/RAINYVID-Speech") (Join-Path $Runtime "s
 
 Copy-Item (Join-Path $Assets "blender/*") (Join-Path $Runtime "blender") -Recurse -Force
 Copy-Item (Join-Path $Assets "ffmpeg/*") (Join-Path $Runtime "ffmpeg") -Recurse -Force
+Copy-Item (Join-Path $Assets "espeak-ng/*") (Join-Path $Runtime "espeak-ng") -Recurse -Force
+Copy-Item (Join-Path $Assets "redistributables/*") (Join-Path $Runtime "redistributables") -Recurse -Force
 Copy-Item (Join-Path $Assets "models/*") (Join-Path $Runtime "models") -Recurse -Force
 
 foreach ($required in @(
   (Join-Path $Runtime "renderer/RAINYVID-Renderer/RAINYVID-Renderer.exe"),
   (Join-Path $Runtime "speech/RAINYVID-Speech/RAINYVID-Speech.exe"),
   (Join-Path $Runtime "blender/blender.exe"),
-  (Join-Path $Runtime "ffmpeg/ffmpeg.exe")
+  (Join-Path $Runtime "ffmpeg/ffmpeg.exe"),
+  (Join-Path $Runtime "espeak-ng/espeak-ng.exe"),
+  (Join-Path $Runtime "espeak-ng/libespeak-ng.dll"),
+  (Join-Path $Runtime "redistributables/vc_redist.x64.exe")
 )) { Require-Path $required "packaged runtime executable" }
 
 Write-Host "Offline runtime staged. Building NSIS installer..." -ForegroundColor Green
