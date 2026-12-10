@@ -116,8 +116,8 @@ This section records candidates found in the December 11, 2026 review. It is a s
 | [hao-ai-lab/FastVideo](https://github.com/hao-ai-lab/fastvideo) | Accelerated inference and post-training backend for supported video models | Use only where a supported model/hardware combination gives measured gains. Its newest optimizations may target high-end GPUs and must not be assumed to help RTX 4060. |
 | [OpenMOSS MOSS-TTS](https://github.com/OpenMOSS/MOSS-TTS) | Long-form narration, multi-speaker dialogue, voice design and sound effects | Evaluate Nano for low-resource local use and larger models for optional high-memory systems. Mongolian quality/language support must be tested; retain current Mongolian VITS as fallback until passed. |
 | [OpenMOSS MOVA](https://github.com/OpenMOSS/MOVA) | Joint video/audio generation and lip-sync research | Optional high-resource research adapter only; not a default 8 GB GPU dependency. |
-| [Vidu S3](https://github.com/vidu-ai) | Avatar and video-editing research candidate | Treat as open-weight until code, checkpoint license and redistribution terms are independently confirmed. Large Pro variants are not consumer-PC defaults. |
-| [Mistral multimodal embeddings / Clipstral](https://github.com/mistralai) | Local semantic indexing of clips, frames and multilingual prompts | Evaluate for asset search and shot retrieval, not video generation. Confirm official repository, license and checkpoint availability before implementation. |
+| Vidu S3 | Avatar and video-editing research candidate | Treat as open-weight until code, checkpoint license and redistribution terms are independently confirmed. Large Pro variants are not consumer-PC defaults. |
+| Mistral multimodal embeddings / Clipstral | Local semantic indexing of clips, frames and multilingual prompts | Evaluate for asset search and shot retrieval, not video generation. Confirm official repository, license and checkpoint availability before implementation. |
 
 ### Hardware-aware product policy
 
