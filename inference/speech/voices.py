@@ -1,4 +1,4 @@
-"""Local voice library with OronTTS Mongolian and XTTS multilingual cloning.
+"""Local Mongolian OronTTS voice profiles and multilingual Kokoro presets.
 
 Only store reference recordings with explicit speaker consent.
 """
