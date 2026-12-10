@@ -165,7 +165,7 @@ export default function Home() {
     <main className="min-h-screen px-5 pb-20 md:px-10">
       <header className="mx-auto flex max-w-7xl items-center justify-between border-b border-white/10 py-5">
         <a href="#" className="flex items-center gap-3 font-semibold tracking-[.22em]"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#b8f36b] text-black"><Film size={19}/></span> RAINY<span className="text-[#b8f36b]">VID</span></a>
-        <div className="flex items-center gap-3"><span className="hidden text-xs text-white/40 sm:block">PRIVATE CREATIVE WORKSPACE</span><button onClick={() => setLocale(locale === "mn" ? "en" : "mn")} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs hover:border-[#b8f36b]/60"><Globe2 size={14}/>{locale.toUpperCase()}</button></div>
+        <div className="flex items-center gap-3"><a href="/editor" className="rounded-full border border-[#8275ff]/50 bg-[#8275ff]/15 px-4 py-2 text-xs font-semibold text-[#c7c0ff] hover:bg-[#8275ff]/25">Studio Editor ↗</a><span className="hidden text-xs text-white/40 sm:block">PRIVATE CREATIVE WORKSPACE</span><button onClick={() => setLocale(locale === "mn" ? "en" : "mn")} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-xs hover:border-[#b8f36b]/60"><Globe2 size={14}/>{locale.toUpperCase()}</button></div>
       </header>
 
       <section className="mx-auto grid max-w-7xl gap-12 py-16 md:grid-cols-[1.15fr_.85fr] md:py-24">
