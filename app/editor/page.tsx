@@ -61,7 +61,7 @@ export default function EditorPage(){
   useEffect(()=>{if(!playing)return;const timer=window.setInterval(()=>setPlayhead(v=>v>=project.duration?0:v+.25),250);return()=>window.clearInterval(timer)},[playing,project.duration]);
   useEffect(()=>{if(notice){const timer=window.setTimeout(()=>setNotice(""),4500);return()=>window.clearTimeout(timer)}},[notice]);
   useEffect(()=>{if(audioRef.current){audioRef.current.volume=project.volume/100;audioRef.current.playbackRate=project.speed/100}},[voiceUrl,project.volume,project.speed]);
-  useEffect(()=>{fetch("/api/voices").then(r=>r.json()).then(d=>setMongolianSpeakers(Array.isArray(d.voices)?d.voices:[])).catch(()=>{})},[]);
+  useEffect(()=>{if(panel==="voice"&&speechLanguage==="mn"&&mongolianSpeakers.length===0){fetch("/api/voices").then(r=>r.json()).then(d=>setMongolianSpeakers(Array.isArray(d.voices)?d.voices:[])).catch(()=>{})}},[panel,speechLanguage,mongolianSpeakers.length]);
 
   function saveProject(){setSaving(true);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(project));setNotice("Төсөл энэ төхөөрөмжид хадгалагдлаа.")}catch{setNotice("Хадгалах боломжгүй. Browser storage дүүрсэн байж магадгүй.")}finally{setSaving(false)}}
   function addTrack(kind:Kind){const names:Record<Kind,string>={video:"Нэмэлт дүрс",text:"Текст ба гарчиг",voice:"Монгол AI хоолой",narration:"Шүлэг & хадмал",music:"Хөгжим",sfx:"Дууны эффект"};const id=kind+"-"+Date.now();setProject(p=>({...p,tracks:[...p.tracks,{id,name:names[kind],detail:"Шинэ timeline layer",kind,clips:[]}]}));setActiveTrack(id);setNotice("Шинэ зам нэмэгдлээ.");}
