@@ -28,7 +28,7 @@ MODELS = {
     "hexgrad/Kokoro-82M": {
         "revision": None,
         "allow": ["config.json", "kokoro-v1_0.pth", "voices/*.pt", "README.md"],
-        "required": ["config.json", "kokoro-v1_0.pth", "voices/af_heart.pt"],
+        "required": ["config.json", "kokoro-v1_0.pth", "voices/af_heart.pt", "voices/zf_xiaobei.pt"],
     },
     "Systran/faster-whisper-small": {
         "revision": None,
