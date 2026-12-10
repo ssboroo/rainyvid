@@ -1,5 +1,6 @@
 appId: studio.rainyvid.desktop
 productName: RAINYVID
+artifactName: RAINYVID_Setup.${ext}
 directories:
   output: release
 files:
