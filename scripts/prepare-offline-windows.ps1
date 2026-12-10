@@ -93,6 +93,8 @@ Invoke-WebRequest -Uri "https://raw.githubusercontent.com/SYSTRAN/faster-whisper
 Invoke-WebRequest -Uri "https://www.mozilla.org/media/MPL/2.0/index.txt" -OutFile (Join-Path $LicenseDir "MPL-2.0.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/pytorch/pytorch/main/LICENSE" -OutFile (Join-Path $LicenseDir "PyTorch-BSD.txt")
 
+$PythonVersion = python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
+if ($PythonVersion.Trim() -ne "3.11") { throw "Offline asset staging requires active Python 3.11; found $PythonVersion." }
 python -m pip install -r (Join-Path $Root "scripts/offline-assets-requirements.txt")
 python (Join-Path $Root "scripts/fetch-offline-models.py")
 if ($LASTEXITCODE -ne 0) { throw "Model cache download failed." }
