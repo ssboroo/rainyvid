@@ -76,6 +76,8 @@ $LicenseDir = Join-Path $Assets "models/MODEL-LICENSES"
 New-Item -ItemType Directory -Force -Path $LicenseDir | Out-Null
 Copy-Item (Join-Path $Root "docs/OFFLINE_MODEL_LICENSES.md") (Join-Path $LicenseDir "README.md") -Force
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/espeak-ng/espeak-ng/1.52.0/COPYING" -OutFile (Join-Path $LicenseDir "eSpeak-NG-COPYING.txt")
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/FFmpeg/FFmpeg/74e4393595/COPYING.GPLv3" -OutFile (Join-Path $LicenseDir "FFmpeg-GPLv3.txt")
+Invoke-WebRequest -Uri "https://code.videolan.org/videolan/x264/-/raw/stable/COPYING" -OutFile (Join-Path $LicenseDir "x264-COPYING.txt")
 Invoke-WebRequest -Uri "https://www.apache.org/licenses/LICENSE-2.0.txt" -OutFile (Join-Path $LicenseDir "Apache-2.0.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/SYSTRAN/faster-whisper/master/LICENSE" -OutFile (Join-Path $LicenseDir "MIT-faster-whisper.txt")
 Invoke-WebRequest -Uri "https://www.mozilla.org/media/MPL/2.0/index.txt" -OutFile (Join-Path $LicenseDir "MPL-2.0.txt")
