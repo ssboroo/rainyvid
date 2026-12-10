@@ -2,7 +2,7 @@
 
 **A code-first cinematic video studio with a Windows desktop client.**
 
-RAINYVID turns storyboards into rendered MP4 motion videos using procedural graphics. The video renderer uses Blender Cycles CPU and FFmpeg; the speech worker bundles local Mongolian VITS, Kokoro and faster-whisper models. No GPU or paid inference API is required.
+RAINYVID turns storyboards into rendered MP4 motion videos using procedural graphics. The video renderer uses Blender Cycles CPU and FFmpeg; the speech worker bundles local Mongolian VITS, Kokoro (English/Japanese/Mandarin) and faster-whisper models. No GPU or paid inference API is required.
 
 ## Default video engine
 
@@ -23,7 +23,7 @@ cd inference
 docker compose up --build -d
 ```
 
-Copy `.env.example` to `.env.local`. The web app connects to the local CPU renderer at port 8101. Speech runs on port 8102. The local speech worker uses Mongolian VITS speaker presets and Kokoro multilingual preset voices.
+Copy `.env.example` to `.env.local`. The web app connects to the local CPU renderer at port 8101. Speech runs on port 8102. The local speech worker uses Mongolian VITS speaker presets and Kokoro English, Japanese and Mandarin preset voices.
 
 ## Windows desktop — full offline target
 
