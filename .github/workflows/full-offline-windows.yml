@@ -1,0 +1,53 @@
+name: Full Offline Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/rainyvid-engine-integrations
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify build tools
+        run: |
+          node --version
+          python --version
+          pwsh --version
+      - name: Install application dependencies
+        run: npm install
+      - name: Stage Blender, FFmpeg, models and license notices
+        shell: pwsh
+        run: ./scripts/prepare-offline-windows.ps1
+      - name: Build complete offline Windows installer
+        shell: pwsh
+        run: npm run desktop:pack:offline
+      - name: Install and smoke test offline runtime
+        shell: pwsh
+        run: ./scripts/smoke-offline-windows.ps1
+      - name: Upload complete offline installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAINYVID-Windows-Full-Offline
+          path: |
+            release/*.exe
+            release/*.blockmap
+            offline-runtime/models/MODEL-LICENSES/README.md
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
