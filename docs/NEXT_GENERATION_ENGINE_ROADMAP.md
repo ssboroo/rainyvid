@@ -102,3 +102,44 @@ These are target presets, not performance guarantees. The app must adapt to actu
 - Every bundled binary, model, font and media asset has provenance and license metadata.
 - Benchmarks compare the same source project and quality target; no speed claims without measured results.
 - Windows installer smoke tests cover install, offline launch, Mongolian TTS, render, export, uninstall and clean reinstall.
+
+
+## December 2026 technology review (research baseline)
+
+This section records candidates found in the December 11, 2026 review. It is a shortlist for engineering evaluation, not a claim that these models are already integrated or that every model is permissively licensed.
+
+| Candidate | Intended RAINYVID use | Decision / constraints |
+|---|---|---|
+| [NVlabs SANA-Video 2.5](https://github.com/NVlabs/SANA) | Text/image-to-video candidate with synchronized stereo audio; compare 4/8-step checkpoints | Evaluate as an optional GPU shot backend. Verify exact checkpoint license, VRAM, Windows support and quality before bundling. |
+| [Lightricks LTX-2.5](https://github.com/Lightricks/LTX-Video) | Image-to-video, keyframe animation, video extension and transformation | Primary video-model benchmark candidate alongside SANA. Do not assume the largest checkpoint fits 8 GB VRAM. |
+| [nihui/h3-ncnn-vulkan](https://github.com/nihui/h3-ncnn-vulkan) | Standalone Vulkan local video + stereo-audio generation path | Experimental low-runtime candidate; verify the actual model weights, supported GPU/driver, output quality, disk size and reproducibility. Keep isolated behind an adapter. |
+| [hao-ai-lab/FastVideo](https://github.com/hao-ai-lab/fastvideo) | Accelerated inference and post-training backend for supported video models | Use only where a supported model/hardware combination gives measured gains. Its newest optimizations may target high-end GPUs and must not be assumed to help RTX 4060. |
+| [OpenMOSS MOSS-TTS](https://github.com/OpenMOSS/MOSS-TTS) | Long-form narration, multi-speaker dialogue, voice design and sound effects | Evaluate Nano for low-resource local use and larger models for optional high-memory systems. Mongolian quality/language support must be tested; retain current Mongolian VITS as fallback until passed. |
+| [OpenMOSS MOVA](https://github.com/OpenMOSS/MOVA) | Joint video/audio generation and lip-sync research | Optional high-resource research adapter only; not a default 8 GB GPU dependency. |
+| [Vidu S3](https://github.com/vidu-ai) | Avatar and video-editing research candidate | Treat as open-weight until code, checkpoint license and redistribution terms are independently confirmed. Large Pro variants are not consumer-PC defaults. |
+| [Mistral multimodal embeddings / Clipstral](https://github.com/mistralai) | Local semantic indexing of clips, frames and multilingual prompts | Evaluate for asset search and shot retrieval, not video generation. Confirm official repository, license and checkpoint availability before implementation. |
+
+### Hardware-aware product policy
+
+- The base offline installation remains fully usable without generative-video model weights: procedural Blender/HyperFrames motion graphics, current Mongolian VITS, Kokoro, faster-whisper and FFmpeg remain the reliable baseline.
+- RTX 4060 8 GB / 16 GB system RAM is the minimum reference profile for optional GPU experimentation, not a promise that every video model will run. Start with short low-resolution clips, quantization/offload where supported, one model at a time and strict VRAM/RAM limits.
+- CPU-only users retain the complete deterministic editing/render/export path. Never block project creation or export on a diffusion model.
+- Separate optional model packs from the base installer. Show model download size, license, expected memory, measured generation speed and offline status before installation.
+- Do not market procedural motion graphics as photorealistic text-to-video. Label each backend honestly: procedural, 2.5D, 3D, image-to-video or text-to-video.
+
+### Mandatory integration gates
+
+1. Confirm upstream repository identity, immutable release/commit and model-card provenance.
+2. Audit code, checkpoint, tokenizer, VAE, voice/data and redistribution licenses independently; open weights do not automatically mean OSI-open-source or commercial redistribution rights.
+3. Build a Windows 11 adapter prototype with no cloud/API dependency and deterministic model discovery.
+4. Run a standard benchmark on the same RTX 4060 / 16 GB machine: 5-second 512p/720p clip, peak VRAM/RAM, generation time, startup time, output quality, crash rate and thermal/power behavior.
+5. Test Mongolian speech separately with native-speaker review for pronunciation, prosody, names and punctuation.
+6. Promote a candidate to the installer only after offline install, inference, export, uninstall/reinstall and license checks pass.
+
+### December 2026 source notes
+
+- SANA repository release notes identify SANA-Video 2.5 as a December 2026 release with training/inference code, base and 4/8-step models.
+- LTX-Video repository identifies LTX-2.5 as its August 2026 release and documents image-to-video, keyframe and video extension workflows.
+- The h3-ncnn-vulkan December 1, 2026 release report describes a Vulkan-based standalone local video/stereo-audio executable; this remains a new project and needs direct reproducibility testing.
+- MOSS-TTS repository documents Nano, long-form, multi-speaker and real-time model variants; language coverage must be verified rather than inferred.
+- FastVideo repository documents accelerated inference support for selected models and hardware; optimization claims are backend/model specific.
