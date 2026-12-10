@@ -87,6 +87,9 @@ $LicenseDir = Join-Path $Assets "models/MODEL-LICENSES"
 New-Item -ItemType Directory -Force -Path $LicenseDir | Out-Null
 Copy-Item (Join-Path $Root "docs/OFFLINE_MODEL_LICENSES.md") (Join-Path $LicenseDir "README.md") -Force
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/espeak-ng/espeak-ng/1.52.0/COPYING" -OutFile (Join-Path $LicenseDir "eSpeak-NG-COPYING.txt")
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/espeak-ng/espeak-ng/1.52.0/COPYING.APACHE" -OutFile (Join-Path $LicenseDir "eSpeak-NG-COPYING.APACHE.txt")
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/espeak-ng/espeak-ng/1.52.0/COPYING.BSD2" -OutFile (Join-Path $LicenseDir "eSpeak-NG-COPYING.BSD2.txt")
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/espeak-ng/espeak-ng/1.52.0/COPYING.UCD" -OutFile (Join-Path $LicenseDir "eSpeak-NG-COPYING.UCD.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/blender/blender/v4.5.17/COPYING" -OutFile (Join-Path $LicenseDir "Blender-COPYING.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/blender/blender/v4.5.17/doc/license/GPL-license.txt" -OutFile (Join-Path $LicenseDir "Blender-GPLv2-or-later.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/FFmpeg/FFmpeg/74e4393595/COPYING.GPLv3" -OutFile (Join-Path $LicenseDir "FFmpeg-GPLv3.txt")
