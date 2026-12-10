@@ -12,15 +12,3 @@ extraResources:
     to: app
   - from: .next/static
     to: app/.next/static
-win:
-  target:
-    - target: nsis
-      arch:
-        - x64
-nsis:
-  oneClick: false
-  perMachine: true
-  allowToChangeInstallationDirectory: true
-  createDesktopShortcut: true
-  createStartMenuShortcut: true
-  include: installer/custom.nsh
