@@ -21,7 +21,8 @@ Coqui XTTS-v2 and SWivid F5-TTS base weights are excluded because their model li
 ## Runtime and native components
 
 - Coqui TTS inference library: MPL-2.0; https://github.com/coqui-ai/TTS
-- Kokoro inference library: Apache-2.0; https://github.com/hexgrad/kokoro
+- Kokoro inference library and Misaki G2P: Apache-2.0; https://github.com/hexgrad/kokoro and https://github.com/hexgrad/misaki
+- num2words (English number normalization): LGPL-2.1; https://github.com/savoirfairelinux/num2words
 - faster-whisper: MIT; https://github.com/SYSTRAN/faster-whisper
 - PyTorch: BSD-style license; https://github.com/pytorch/pytorch
 - Blender 4.5.17 portable distribution: GPL-2.0-or-later; source archive https://download.blender.org/source/blender-4.5.17.tar.xz; https://www.blender.org/about/license/
