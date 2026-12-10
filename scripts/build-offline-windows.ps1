@@ -13,11 +13,19 @@ function Invoke-Python([string]$Version, [string[]]$Arguments) {
 }
 
 Write-Host "RAINYVID FULL OFFLINE WINDOWS BUILD" -ForegroundColor Cyan
-# These runtimes are intentionally isolated: renderer (3.11), Coqui/Kokoro/ASR
-# (3.10), and OronTTS (3.12+). Do not merge their site-packages.
-Invoke-Python "3.11" @("-c", "import sys; print(sys.version)")
-Invoke-Python "3.10" @("-c", "import sys; print(sys.version)")
-Invoke-Python "3.12" @("-c", "import sys; print(sys.version)")
+# Build each worker in its own venv; never share or pollute Python site-packages.
+$VenvRoot = Join-Path $Root "build/venvs"
+$RendererPy = Join-Path $VenvRoot "renderer/Scripts/python.exe"
+$SpeechPy = Join-Path $VenvRoot "speech/Scripts/python.exe"
+$OronPy = Join-Path $VenvRoot "oron/Scripts/python.exe"
+New-Item -ItemType Directory -Force -Path $VenvRoot | Out-Null
+Invoke-Python "3.11" @("-m", "venv", (Join-Path $VenvRoot "renderer"))
+Invoke-Python "3.11" @("-m", "venv", (Join-Path $VenvRoot "speech"))
+Invoke-Python "3.12" @("-m", "venv", (Join-Path $VenvRoot "oron"))
+function Invoke-Venv([string]$Python, [string[]]$Arguments) {
+  & $Python @Arguments
+  if ($LASTEXITCODE -ne 0) { throw "Isolated Python command failed: $Arguments" }
+}
 
 Require-Path (Join-Path $Assets "blender/blender.exe") "portable Blender"
 Require-Path (Join-Path $Assets "ffmpeg/ffmpeg.exe") "FFmpeg"
