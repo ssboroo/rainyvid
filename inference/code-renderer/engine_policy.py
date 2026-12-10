@@ -61,8 +61,6 @@ def select_engine(request: dict[str, Any], configured_backend: str = "auto") -> 
 
     blender = _executable("BLENDER_BIN", "blender")
     hyperframes = _executable("HYPERFRAMES_BIN", "hyperframes")
-    if not hyperframes and shutil.which("npx"):
-        hyperframes = shutil.which("npx")
 
     if profile == "auto":
         if available_ram is not None and available_ram < 3 * 1024**3:
