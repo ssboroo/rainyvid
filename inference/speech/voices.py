@@ -1,7 +1,5 @@
-"""Local voice library and opt-in XTTS reference-voice cloning.
+"""Local voice library with OronTTS Mongolian and XTTS multilingual cloning.
 
-XTTS-v2 supports only its published language list; Mongolian cloning is NOT
-claimed here. The Mongolian VITS checkpoint remains the default mn-TTS engine.
 Only store reference recordings with explicit speaker consent.
 """
 from __future__ import annotations
@@ -182,5 +180,7 @@ def synthesize_cloned(text: str, language: str, profile_id: str, output: Path):
             get_xtts().tts_to_file(text=text, speaker_wav=str(reference), language=language, file_path=str(output))
             return 24000
         raise HTTPException(400, "Voice profile engine does not support this language")
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(500, f"XTTS voice synthesis failed: {str(exc)[:400]}") from exc
+        raise HTTPException(500, f"Voice synthesis failed: {str(exc)[:400]}") from exc
