@@ -2,24 +2,22 @@ $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $Assets = Join-Path $Root "offline-assets"
 $Runtime = Join-Path $Root "offline-runtime"
-$Py = (Get-Command py -ErrorAction Stop).Source
+$Python = (Get-Command python -ErrorAction Stop).Source
 
 function Require-Path([string]$Path, [string]$Description) {
   if (-not (Test-Path $Path)) { throw "Offline bundle missing $Description at $Path. Stage it before building; installer must not fetch anything on the user's PC." }
 }
-function Invoke-Python([string]$Version, [string[]]$Arguments) {
-  & $Py "-$Version" @Arguments
-  if ($LASTEXITCODE -ne 0) { throw "Python $Version command failed: $Arguments" }
-}
-
 Write-Host "RAINYVID FULL OFFLINE WINDOWS BUILD" -ForegroundColor Cyan
 # Build each worker in its own venv; never share or pollute Python site-packages.
 $VenvRoot = Join-Path $Root "build/venvs"
 $RendererPy = Join-Path $VenvRoot "renderer/Scripts/python.exe"
 $SpeechPy = Join-Path $VenvRoot "speech/Scripts/python.exe"
+if (Test-Path $VenvRoot) { Remove-Item $VenvRoot -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $VenvRoot | Out-Null
-Invoke-Python "3.11" @("-m", "venv", (Join-Path $VenvRoot "renderer"))
-Invoke-Python "3.11" @("-m", "venv", (Join-Path $VenvRoot "speech"))
+& $Python -m venv (Join-Path $VenvRoot "renderer")
+if ($LASTEXITCODE -ne 0) { throw "Could not create renderer virtual environment." }
+& $Python -m venv (Join-Path $VenvRoot "speech")
+if ($LASTEXITCODE -ne 0) { throw "Could not create speech virtual environment." }
 function Invoke-Venv([string]$Python, [string[]]$Arguments) {
   & $Python @Arguments
   if ($LASTEXITCODE -ne 0) { throw "Isolated Python command failed: $Arguments" }
