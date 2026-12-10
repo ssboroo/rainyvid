@@ -10,8 +10,10 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "desktop": "electron .",
-    "desktop:pack": "npm run build && electron-builder --win nsis",
-    "desktop:pack:offline": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-offline-windows.ps1"
+    "desktop:pack": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-offline-windows.ps1",
+    "desktop:pack:offline": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-offline-windows.ps1",
+    "desktop:pack:preview": "npm run build && electron-builder --win nsis",
+    "offline:fetch-models": "python scripts/fetch-offline-models.py"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.0.0",
