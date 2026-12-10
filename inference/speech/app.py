@@ -24,9 +24,10 @@ def get_mongolian():
         from huggingface_hub import hf_hub_download
         from TTS.utils.synthesizer import Synthesizer
         repo = "Bokhbat/mongolian-vits-tts"
-        model = hf_hub_download(repo, "best_model.pth")
-        config = hf_hub_download(repo, "config.json")
-        speakers = hf_hub_download(repo, "speakers.pth")
+        revision = "61ec0fb022be472719954a2ee29949da33c32cfd"
+        model = hf_hub_download(repo, "best_model.pth", revision=revision)
+        config = hf_hub_download(repo, "config.json", revision=revision)
+        speakers = hf_hub_download(repo, "speakers.pth", revision=revision)
         mongolian_synth = Synthesizer(model, config, speakers, use_cuda=False)
         mongolian_speakers = list(mongolian_synth.tts_model.speaker_manager.speaker_names or [])
         if not mongolian_speakers:
