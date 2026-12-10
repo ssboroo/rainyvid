@@ -16,6 +16,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Validate top-level Node dependency tree
+        run: npm ls --depth=0
       - name: Validate Python renderer syntax
         run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py inference/code-renderer/hyperframes.py inference/code-renderer/timeline.py inference/code-renderer/pipeline.py inference/speech/app.py inference/speech/lyrics.py scripts/fetch-offline-models.py
       - name: Build Blender CPU renderer image
