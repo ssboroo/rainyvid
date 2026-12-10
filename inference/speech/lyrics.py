@@ -76,7 +76,7 @@ async def align_lyrics(
 ):
     if not lyrics.strip() or len(lyrics) > 30000:
         raise HTTPException(400, "Lyrics must contain 1–30000 characters")
-    if model not in {"tiny", "base", "small", "medium", "large-v3-turbo"}:
+    if model != "small":
         raise HTTPException(400, "Unsupported faster-whisper model")
     suffix = Path(audio.filename or "audio.wav").suffix[:10] or ".wav"
     temp_path: Path | None = None
