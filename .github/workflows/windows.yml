@@ -24,7 +24,8 @@ jobs:
         run: node --check desktop/main.cjs
       - name: Validate offline PowerShell build script syntax
         shell: pwsh
-        run: "[scriptblock]::Create((Get-Content scripts/build-offline-windows.ps1 -Raw)) | Out-Null"
+        run: |
+          foreach ($file in @("scripts/build-offline-windows.ps1","scripts/prepare-offline-windows.ps1","scripts/smoke-offline-windows.ps1")) { [scriptblock]::Create((Get-Content $file -Raw)) | Out-Null }
       - name: Ensure full offline bundle is not accidentally bypassed
         shell: pwsh
         run: |
