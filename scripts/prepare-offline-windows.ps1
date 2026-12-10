@@ -28,7 +28,6 @@ $FfmpegZip = Join-Path $Temp "ffmpeg-9.1-essentials_build.zip"
 $EspeakMsi = Join-Path $Temp "espeak-ng-1.52.0-x64.msi"
 $VcRedist = Join-Path $RedistDir "vc_redist.x64.exe"
 Download-File $BlenderUrl $BlenderZip
-$DownloadFfmpeg = $null
 Download-File $FfmpegUrl $FfmpegZip
 $DownloadedFfmpegHash = (Get-FileHash $FfmpegZip -Algorithm SHA256).Hash
 if ($DownloadedFfmpegHash -ne $FfmpegSha256) { throw "FFmpeg 9.1 archive checksum mismatch." }
@@ -66,7 +65,7 @@ Copy-Item $EspeakData.FullName $EspeakDir -Recurse -Force
 
 & (Join-Path $FfmpegDir "ffmpeg.exe") -version 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-version.txt")
 & (Join-Path $FfmpegDir "ffmpeg.exe") -L 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-license.txt")
-$FfmpegExe -buildconf 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-buildconf.txt")
+& (Join-Path $FfmpegDir "ffmpeg.exe") -buildconf 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-buildconf.txt")
 $FfmpegReadme = Get-ChildItem $FfmpegExtract -Filter "README.txt" -Recurse -File | Select-Object -First 1
 if ($FfmpegReadme) { Copy-Item $FfmpegReadme.FullName $FfmpegDir -Force }
 @("FFmpeg 9.1 source: https://github.com/FFmpeg/FFmpeg/commit/74e4393595","Gyan Windows GPLv3 build scripts: https://github.com/GyanD/codexffmpeg","libx264 source: https://code.videolan.org/videolan/x264","Archive SHA256: $FfmpegSha256") | Set-Content (Join-Path $FfmpegDir "ffmpeg-source.txt")
