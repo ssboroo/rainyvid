@@ -92,12 +92,37 @@ if (Test-Path (Join-Path $Root "dist")) { Remove-Item (Join-Path $Root "dist") -
 $PipCache = Join-Path $env:LOCALAPPDATA "pip/Cache"
 if (Test-Path $PipCache) { Remove-Item $PipCache -Recurse -Force }
 
-Write-Host "Offline runtime staged. Building NSIS installer..." -ForegroundColor Green
+Write-Host "Offline runtime staged. Packaging Electron application..." -ForegroundColor Green
+$ReleaseDir = Join-Path $Root "release"
+$UnpackedApp = Join-Path $ReleaseDir "win-unpacked"
+if (Test-Path $UnpackedApp) { Remove-Item $UnpackedApp -Recurse -Force }
 Push-Location $Root
 try {
   npm run build
   if ($LASTEXITCODE -ne 0) { throw "Next.js build failed." }
-  npx electron-builder --win nsis --publish never
-  if ($LASTEXITCODE -ne 0) { throw "Windows installer build failed." }
+  # electron-builder only prepares the unpacked app. Inno Setup owns the
+  # large offline payload because the legacy NSIS toolchain truncates >2 GiB.
+  npx electron-builder --win --dir --publish never
+  if ($LASTEXITCODE -ne 0) { throw "Electron application packaging failed." }
 } finally { Pop-Location }
-Write-Host "Offline installer build completed. Run the clean-machine and no-network smoke tests before release." -ForegroundColor Green
+if (-not (Test-Path (Join-Path $UnpackedApp "RAINYVID.exe"))) { throw "Electron win-unpacked application was not created." }
+$ISCCCandidates = @(
+  (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"),
+  (Join-Path $env:ProgramFiles "Inno Setup 6/ISCC.exe"),
+  (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 7/ISCC.exe"),
+  (Join-Path $env:ProgramFiles "Inno Setup 7/ISCC.exe")
+) | Where-Object { $_ -and (Test-Path $_) }
+if (-not $ISCCCandidates) { throw "Inno Setup 6.5.2+ compiler (ISCC.exe) is required. Install it before packaging." }
+$ISCC = $ISCCCandidates[0]
+Write-Host "Building large offline installer with $ISCC ..." -ForegroundColor Green
+& $ISCC (Join-Path $Root "installer/RAINYVID.iss")
+if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
+$Setup = Join-Path $ReleaseDir "RAINYVID_Setup.exe"
+if (-not (Test-Path $Setup)) { throw "Inno Setup did not produce RAINYVID_Setup.exe." }
+$Slices = @(Get-ChildItem $ReleaseDir -Filter "RAINYVID_Setup-*.bin" -File)
+if (-not $Slices) { throw "Expected Inno Setup data slice RAINYVID_Setup-1.bin was not created." }
+$PayloadBytes = (Get-ChildItem $UnpackedApp -Recurse -File | Measure-Object -Property Length -Sum).Sum
+$SliceBytes = ($Slices | Measure-Object -Property Length -Sum).Sum
+if ($SliceBytes -lt ($PayloadBytes * 0.50)) { throw "Installer data slices are unexpectedly small ($SliceBytes bytes for $PayloadBytes bytes of staged app data)." }
+Write-Host ("Offline installer created: {0:N2} GB across {1} data slice(s)." -f (($SliceBytes + (Get-Item $Setup).Length) / 1GB), $Slices.Count) -ForegroundColor Green
+Write-Host "Keep RAINYVID_Setup.exe and every RAINYVID_Setup-*.bin file together in the same folder." -ForegroundColor Yellow
