@@ -8,7 +8,4 @@ TTS==0.22.0
 faster-whisper>=1.1.0
 rapidfuzz>=3.9.0
 python-multipart>=0.0.20
-
-# Optional Mongolian male/female and reference-voice cloning engine (CPU mode)
-f5-tts>=1.1.0
-git+https://github.com/btseee/oron-tts.git
+httpx==0.28.1
