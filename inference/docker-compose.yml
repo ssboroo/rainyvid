@@ -16,18 +16,6 @@ services:
     # CPU-only by design: no GPU device reservation.
     restart: unless-stopped
 
-  oron-worker:
-    build:
-      context: ./oron-worker
-    ports:
-      - "127.0.0.1:8103:8103"
-    environment:
-      HF_HOME: /models/huggingface
-      HF_HUB_CACHE: /models/huggingface/hub
-    volumes:
-      - model-cache:/models
-    restart: unless-stopped
-
   speech:
     build:
       context: ./speech
@@ -38,7 +26,6 @@ services:
       VOICE_PROFILE_DIR: /data/voices
       HF_HOME: /models/huggingface
       TTS_HOME: /models/tts
-      ORON_WORKER_URL: http://oron-worker:8103/v1/speech/synthesize
     volumes:
       - model-cache:/models
       - audio-data:/data/audio
