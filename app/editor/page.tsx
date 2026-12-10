@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AudioLines, Captions, Check, ChevronDown, ChevronRight, CircleHelp, Clapperboard,
-  Cloud, Download, Film, FolderOpen, Layers3, Maximize2, Mic2, MoreHorizontal,
-  Music2, Pause, Play, Plus, Redo2, Save, Scissors, Settings2, Share2,
+  AudioLines, Captions, Check, ChevronRight, CircleHelp, Clapperboard,
+  Cloud, Download, Film, Layers3, Maximize2, Mic2, MoreHorizontal,
+  Music2, Pause, Play, Plus, Redo2, Save, Scissors, Settings2,
   SlidersHorizontal, Sparkles, Square, Subtitles, Undo2, Upload, Volume2,
   WandSparkles, ZoomIn, ZoomOut
 } from "lucide-react";
