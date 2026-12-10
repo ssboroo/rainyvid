@@ -22,7 +22,6 @@ Invoke-Python "3.12" @("-c", "import sys; print(sys.version)")
 Require-Path (Join-Path $Assets "blender/blender.exe") "portable Blender"
 Require-Path (Join-Path $Assets "ffmpeg/ffmpeg.exe") "FFmpeg"
 Require-Path (Join-Path $Assets "models/huggingface/hub") "Hugging Face hub model cache"
-Require-Path (Join-Path $Assets "models/tts") "Coqui/Kokoro model cache"
 Require-Path (Join-Path $Assets "models/MODEL-LICENSES/README.md") "model license and attribution inventory"
 
 $RequiredModels = @("Bokhbat", "btsee", "hexgrad", "Systran")
