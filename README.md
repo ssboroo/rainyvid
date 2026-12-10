@@ -50,7 +50,7 @@ See [the integration architecture](docs/OPEN_SOURCE_INTEGRATIONS.md) for HyperFr
 
 - Rich authored cinematic scene library, 2.5D/3D environments, character animation and advanced compositing.
 - Production user accounts, persistent project database, durable job queue and object storage.
-- Fully bundled offline Windows renderer and speech runtime.
+- Fully bundled offline Windows renderer and speech runtime (speech models are currently downloaded into persistent worker caches on first use).
 - Final QA of Windows installer and end-to-end rendering on target hardware.
 
 ## Important
