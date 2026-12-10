@@ -71,7 +71,7 @@ def synthesize(request: SpeechRequest):
             sample_rate = 22050
         elif language in KOKORO_LANGS:
             pipeline, default_voice = get_kokoro(language)
-            voice = request.voice or default_voice
+            voice = request.voice if request.voice and request.voice != "default" else default_voice
             chunks = [audio for _, _, audio in pipeline(request.text, voice=voice, speed=1.0)]
             if not chunks:
                 raise RuntimeError("TTS produced no audio")
