@@ -47,6 +47,7 @@ foreach ($dir in $RuntimeDirs) { New-Item -ItemType Directory -Force -Path (Join
 # CPU procedural renderer: Python 3.11.
 Invoke-Venv $RendererPy @("-m", "pip", "install", "--upgrade", "pip")
 Invoke-Venv $RendererPy @("-m", "pip", "install", "-r", (Join-Path $Root "scripts/desktop-renderer-requirements.txt"))
+Invoke-Venv $RendererPy @("-m", "pip", "check")
 Invoke-Venv $RendererPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Renderer", "--distpath", (Join-Path $Root "dist/renderer"), "--workpath", (Join-Path $Root "build/renderer"), "--specpath", (Join-Path $Root "build/spec/renderer"), "--paths", (Join-Path $Root "inference/code-renderer"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "PIL", "--collect-all", "numpy", "--add-data", ((Join-Path $Root "inference/code-renderer/blender_scene.py") + ";."), (Join-Path $Root "inference/code-renderer/desktop_entry.py"))
 Copy-Item (Join-Path $Root "dist/renderer/RAINYVID-Renderer") (Join-Path $Runtime "renderer/RAINYVID-Renderer") -Recurse -Force
 
@@ -55,6 +56,7 @@ Invoke-Venv $SpeechPy @("-m", "pip", "install", "--upgrade", "pip")
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "--extra-index-url", "https://download.pytorch.org/whl/cpu", "-r", (Join-Path $Root "scripts/desktop-speech-requirements.txt"))
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "--no-deps", "kokoro==0.9.4")
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "pip-licenses>=5,<6")
+Invoke-Venv $SpeechPy @("-m", "pip", "check")
 Invoke-Venv $SpeechPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Speech", "--distpath", (Join-Path $Root "dist/speech"), "--workpath", (Join-Path $Root "build/speech"), "--specpath", (Join-Path $Root "build/spec/speech"), "--paths", (Join-Path $Root "inference/speech"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "torch", "--collect-all", "torchaudio", "--collect-all", "TTS", "--collect-all", "trainer", "--collect-all", "coqpit", "--collect-all", "kokoro", "--collect-all", "misaki", "--collect-all", "spacy", "--collect-all", "num2words", "--collect-all", "jieba", "--collect-all", "pypinyin", "--collect-all", "cn2an", "--collect-all", "huggingface_hub", "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "soundfile", "--collect-all", "librosa", "--collect-all", "transformers", "--collect-all", "tokenizers", "--collect-all", "scipy", "--collect-all", "rapidfuzz", "--collect-all", "pydantic", "--collect-all", "multipart", (Join-Path $Root "inference/speech/desktop_entry.py"))
 Copy-Item (Join-Path $Root "dist/speech/RAINYVID-Speech") (Join-Path $Runtime "speech/RAINYVID-Speech") -Recurse -Force
 
