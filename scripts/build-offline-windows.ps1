@@ -65,7 +65,7 @@ Copy-Item (Join-Path $Assets "ffmpeg/*") (Join-Path $Runtime "ffmpeg") -Recurse 
 Copy-Item (Join-Path $Assets "redistributables/*") (Join-Path $Runtime "redistributables") -Recurse -Force
 Copy-Item (Join-Path $Assets "models/*") (Join-Path $Runtime "models") -Recurse -Force
 $LicenseReport = Join-Path $Runtime "models/MODEL-LICENSES/python-speech-licenses.md"
-& (Join-Path $SpeechPy "Scripts/pip-licenses.exe") --format=markdown --with-urls | Set-Content -Encoding utf8 $LicenseReport
+& $SpeechPy -m piplicenses --format=markdown --with-urls | Set-Content -Encoding utf8 $LicenseReport
 if ($LASTEXITCODE -ne 0) { throw "Could not generate Python third-party license report." }
 
 foreach ($required in @(
