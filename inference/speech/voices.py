@@ -95,6 +95,7 @@ def list_voices():
             "mn": {"label": "Монгол", "engine": "OronTTS F5-TTS + Mongolian VITS", "cloning": True, "voices": ["male", "female"], "note": "OronTTS-ийн хоёр суурь хоолой болон зөвшөөрөлтэй reference-voice cloning."},
             "kokoro": {"label": "Олон хэл", "engine": "Kokoro", "cloning": False, "languages": ["en", "en-us", "en-gb", "es", "fr", "hi", "it", "pt", "ja", "zh"]}
         },
+        "mongolian_clone_engine": {"id": "oron-tts", "voices": ["male", "female", "custom-reference"], "language": "mn", "license": "CC-BY-4.0", "status": "optional-local-cpu"},
         "clone_engine": {"id": "xtts-v2", "languages": XTTS_LANGUAGES, "status": "optional-local", "license": "Coqui Public Model License; review terms before commercial redistribution"},
         "profiles": [{k: p[k] for k in ("id", "name", "language", "engine", "created_at")} for p in _profiles()]
     }
