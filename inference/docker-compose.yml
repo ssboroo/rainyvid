@@ -24,7 +24,7 @@ services:
     environment:
       AUDIO_OUTPUT_DIR: /data/audio
       VOICE_PROFILE_DIR: /data/voices
-      HF_HOME: /models/huggingface
+      HF_HOME: /models/huggingface\n      TTS_HOME: /models/tts
     volumes:
       - model-cache:/models
       - audio-data:/data/audio
