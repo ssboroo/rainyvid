@@ -56,6 +56,18 @@ class SpeechRequest(BaseModel):
 
 def get_kokoro(language: str):
     global mongolian_synth, mongolian_speakers
+    import sys
+    import types
+    # Kokoro imports misaki.espeak even for English/Japanese/Mandarin. Stub that
+    # optional GPL backend before importing KPipeline; supported languages below
+    # use misaki's native G2P implementations and do not load a GPL library.
+    if "misaki.espeak" not in sys.modules:
+        espeak_stub = types.ModuleType("misaki.espeak")
+        def _espeak_disabled(*args, **kwargs):
+            raise RuntimeError("eSpeak backend is intentionally disabled in the MIT speech worker")
+        espeak_stub.EspeakFallback = _espeak_disabled
+        espeak_stub.EspeakG2P = _espeak_disabled
+        sys.modules["misaki.espeak"] = espeak_stub
     from kokoro import KPipeline
     code, default_voice = KOKORO_LANGS[language.lower()]
     if mongolian_synth is not None:
