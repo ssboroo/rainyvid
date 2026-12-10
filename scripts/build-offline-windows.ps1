@@ -8,6 +8,8 @@ function Require-Path([string]$Path, [string]$Description) {
   if (-not (Test-Path $Path)) { throw "Offline bundle missing $Description at $Path. Stage it before building; installer must not fetch anything on the user's PC." }
 }
 Write-Host "RAINYVID FULL OFFLINE WINDOWS BUILD" -ForegroundColor Cyan
+$PythonVersion = & $Python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
+if ($PythonVersion.Trim() -ne "3.11") { throw "Build requires active Python 3.11; found $PythonVersion." }
 # Build each worker in its own venv; never share or pollute Python site-packages.
 $VenvRoot = Join-Path $Root "build/venvs"
 $RendererPy = Join-Path $VenvRoot "renderer/Scripts/python.exe"
@@ -41,8 +43,8 @@ foreach ($model in $RequiredModels) {
   }
 }
 
-if (Test-Path $Runtime) { Remove-Item $Runtime -Recurse -Force }
 $RuntimeDirs = @("renderer", "speech", "blender", "ffmpeg", "espeak-ng", "redistributables", "models")
+if (Test-Path $Runtime) { foreach ($dir in $RuntimeDirs) { $old = Join-Path $Runtime $dir; if (Test-Path $old) { Remove-Item $old -Recurse -Force } } }
 foreach ($dir in $RuntimeDirs) { New-Item -ItemType Directory -Force -Path (Join-Path $Runtime $dir) | Out-Null }
 
 # CPU procedural renderer: Python 3.11.
@@ -70,7 +72,11 @@ foreach ($required in @(
   (Join-Path $Runtime "ffmpeg/ffmpeg.exe"),
   (Join-Path $Runtime "espeak-ng/espeak-ng.exe"),
   (Join-Path $Runtime "espeak-ng/libespeak-ng.dll"),
-  (Join-Path $Runtime "redistributables/vc_redist.x64.exe")
+  (Join-Path $Runtime "espeak-ng/espeak-ng-data"),
+  (Join-Path $Runtime "ffmpeg/ffprobe.exe"),
+  (Join-Path $Runtime "redistributables/vc_redist.x64.exe"),
+  (Join-Path $Runtime "models/MODEL-LICENSES/README.md"),
+  (Join-Path $Runtime "models/MODEL-LICENSES/MODEL-VERSIONS.txt")
 )) { Require-Path $required "packaged runtime executable" }
 
 Require-Path (Join-Path $Runtime "models/MODEL-LICENSES/MODEL-VERSIONS.txt") "packaged model revision manifest"
