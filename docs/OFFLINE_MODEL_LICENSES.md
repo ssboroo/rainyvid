@@ -1,0 +1,32 @@
+# RAINYVID offline third-party license inventory
+
+This inventory is copied into the Windows installer beside the bundled assets. Keep exact upstream license files and notices with each redistributed component.
+
+## AI model weights
+
+| Component | Purpose | Declared license | Upstream |
+|---|---|---|---|
+| Mongolian VITS (Bokhbat/mongolian-vits-tts) | Mongolian multi-speaker TTS, 78 preset speakers | Apache-2.0 | https://huggingface.co/Bokhbat/mongolian-vits-tts |
+| Kokoro-82M (hexgrad/Kokoro-82M) | Multilingual preset TTS | Apache-2.0 | https://huggingface.co/hexgrad/Kokoro-82M |
+| faster-whisper small (Systran/faster-whisper-small) | CPU speech recognition / lyric alignment | MIT | https://huggingface.co/Systran/faster-whisper-small |
+
+Recheck model cards and license texts at release time. Preserve attribution, license notices, model cards and upstream NOTICE files.
+
+## Excluded models pending license clarification
+
+OronTTS (btsee/oron-tts) is intentionally not included in the commercial offline bundle. Its model card declares CC-BY-4.0, while its documented F5-TTS base checkpoint is declared CC-BY-NC-4.0 by the upstream F5-TTS project. Do not redistribute OronTTS weights in a commercial product until the rights holder clarifies derivative-weight licensing in writing.
+
+Coqui XTTS-v2 and SWivid F5-TTS base weights are excluded because their model licenses include non-commercial restrictions. RAINYVID therefore provides Apache-licensed Mongolian VITS preset voices and does not advertise voice cloning.
+
+## Runtime and native components
+
+- Coqui TTS inference library: MPL-2.0; https://github.com/coqui-ai/TTS
+- Kokoro inference library: Apache-2.0; https://github.com/hexgrad/kokoro
+- faster-whisper: MIT; https://github.com/SYSTRAN/faster-whisper
+- PyTorch: BSD-style license; https://github.com/pytorch/pytorch
+- Blender portable distribution: GPL-3.0-or-later; https://www.blender.org/about/license/
+- FFmpeg Windows essentials build: license depends on exact build configuration. RAINYVID uses libx264, so the selected FFmpeg binary must include GPL-enabled configuration. The release preparation script records ffmpeg -version, -L and -buildconf. Distribute the exact corresponding FFmpeg source and third-party notices required by that configuration; https://ffmpeg.org/legal.html and https://www.gyan.dev/ffmpeg/builds/
+
+## Application distribution
+
+RAINYVID source is MIT. This does not override third-party licenses. Include this inventory, upstream license texts, notices and any GPL source-code offer/materials in the installed licenses directory.
