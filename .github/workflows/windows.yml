@@ -3,10 +3,14 @@ name: Windows Desktop Validation
 on:
   workflow_dispatch:
   push:
-    branches: [main, "feat/**"]
+    branches: [main]
     tags: ["v*"]
   pull_request:
     branches: [main]
+
+concurrency:
+  group: rainyvid-windows-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate-windows-shell:
