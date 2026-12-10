@@ -1,4 +1,6 @@
+import gc
 import os
+import re
 import uuid
 from pathlib import Path
 
@@ -21,6 +23,8 @@ mongolian_speakers = []
 def get_mongolian():
     global mongolian_synth, mongolian_speakers
     if mongolian_synth is None:
+        kokoro_pipelines.clear()
+        gc.collect()
         from huggingface_hub import hf_hub_download
         from TTS.utils.synthesizer import Synthesizer
         repo = "Bokhbat/mongolian-vits-tts"
@@ -51,9 +55,16 @@ class SpeechRequest(BaseModel):
     format: str = Field(default="wav", pattern="^wav$")
 
 def get_kokoro(language: str):
+    global mongolian_synth, mongolian_speakers
     from kokoro import KPipeline
     code, default_voice = KOKORO_LANGS[language.lower()]
+    if mongolian_synth is not None:
+        mongolian_synth = None
+        mongolian_speakers = []
+        gc.collect()
     if code not in kokoro_pipelines:
+        kokoro_pipelines.clear()
+        gc.collect()
         kokoro_pipelines[code] = KPipeline(lang_code=code)
     return kokoro_pipelines[code], default_voice
 
@@ -82,7 +93,7 @@ def synthesize(request: SpeechRequest):
             sample_rate = 22050
         elif language in KOKORO_LANGS:
             pipeline, default_voice = get_kokoro(language)
-            voice = request.voice if request.voice and request.voice != "default" else default_voice
+            voice = request.voice if request.voice and request.voice not in {"default", "speaker_0"} else default_voice
             chunks = [audio for _, _, audio in pipeline(request.text, voice=voice, speed=1.0)]
             if not chunks:
                 raise RuntimeError("TTS produced no audio")
@@ -99,6 +110,8 @@ def synthesize(request: SpeechRequest):
 
 @app.get("/v1/audio/{job_id}")
 def get_audio(job_id: str):
+    if not re.fullmatch(r"[a-f0-9]{32}", job_id):
+        raise HTTPException(404, "Audio is not ready")
     path = OUTPUT_DIR / f"{job_id}.wav"
     if not path.exists():
         raise HTTPException(404, "Audio is not ready")
