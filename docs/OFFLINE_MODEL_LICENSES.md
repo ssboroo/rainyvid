@@ -25,7 +25,7 @@ Coqui XTTS-v2 and SWivid F5-TTS base weights are excluded because their model li
 - faster-whisper: MIT; https://github.com/SYSTRAN/faster-whisper
 - PyTorch: BSD-style license; https://github.com/pytorch/pytorch
 - Blender 4.5.17 portable distribution: GPL-2.0-or-later; source archive https://download.blender.org/source/blender-4.5.17.tar.xz; https://www.blender.org/about/license/
-- eSpeak NG 1.52.0 (Kokoro phonemizer): GPL-3.0; https://github.com/espeak-ng/espeak-ng/tree/1.52.0 (the preparation script copies its COPYING text into the installer).
+- eSpeak NG 1.52.0 (Kokoro phonemizer): GPL-3.0-or-later for the main program, with additional Apache/BSD/Unicode notices for bundled data/components; https://github.com/espeak-ng/espeak-ng/tree/1.52.0 (the preparation script copies its COPYING text into the installer).
 - Microsoft Visual C++ Redistributable: Microsoft redistribution terms apply; https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
 - FFmpeg 9.1 Windows essentials build: GPL-3.0 because it includes libx264. The release preparation script verifies the archive SHA-256, records ffmpeg -version, -L and -buildconf, and includes the FFmpeg GPL text. Corresponding source references: https://github.com/FFmpeg/FFmpeg/commit/74e4393595, https://github.com/GyanD/codexffmpeg and https://code.videolan.org/videolan/x264. Review the exact third-party library versions in the bundled README.txt and provide corresponding source as required; https://ffmpeg.org/legal.html and https://www.gyan.dev/ffmpeg/builds/
 
