@@ -39,15 +39,17 @@ function startOfflineEngines() {
   if (!packaged) return;
   const renderer = path.join(runtimeRoot, "renderer", "RAINYVID-Renderer", "RAINYVID-Renderer.exe");
   const speech = path.join(runtimeRoot, "speech", "RAINYVID-Speech", "RAINYVID-Speech.exe");
+  const oron = path.join(runtimeRoot, "oron", "RAINYVID-Oron", "RAINYVID-Oron.exe");
   const blender = path.join(runtimeRoot, "blender", "blender.exe");
   const ffmpeg = path.join(runtimeRoot, "ffmpeg", "ffmpeg.exe");
   const models = path.join(runtimeRoot, "models");
-  for (const required of [renderer, speech, blender, ffmpeg]) {
+  for (const required of [renderer, speech, oron, blender, ffmpeg]) {
     if (!fs.existsSync(required)) throw new Error(`Бүрэн offline runtime дутуу байна: ${required}`);
   }
   const common = { PATH: path.join(runtimeRoot, "ffmpeg") + path.delimiter + process.env.PATH, HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", HF_HOME: path.join(models, "huggingface"), TTS_HOME: path.join(models, "tts"), XDG_CACHE_HOME: path.join(models, "cache"), FFMPEG_BINARY: ffmpeg };
   spawnWorker(renderer, [], { ...common, VIDEO_OUTPUT_DIR: path.join(app.getPath("videos"), "RAINYVID"), VIDEO_RENDER_BACKEND: "blender", BLENDER_BIN: blender, RENDER_THREADS: String(Math.max(2, Math.min(8, require("node:os").cpus().length - 1))), BLENDER_SAMPLES: "16", HOST: "127.0.0.1", PORT: "8101" }, "CPU video renderer");
-  spawnWorker(speech, [], { ...common, AUDIO_OUTPUT_DIR: path.join(app.getPath("userData"), "audio"), VOICE_PROFILE_DIR: path.join(app.getPath("userData"), "voices"), HOST: "127.0.0.1", PORT: "8102" }, "Local AI speech and voice-cloning engine");
+  spawnWorker(oron, [], { ...common, PORT: "8103" }, "OronTTS Mongolian male/female CPU engine");
+  spawnWorker(speech, [], { ...common, ORON_WORKER_URL: "http://127.0.0.1:8103/v1/speech/synthesize", AUDIO_OUTPUT_DIR: path.join(app.getPath("userData"), "audio"), VOICE_PROFILE_DIR: path.join(app.getPath("userData"), "voices"), HOST: "127.0.0.1", PORT: "8102" }, "Local AI speech and voice-cloning engine");
 }
 
 function stopProcess(child) {
@@ -73,7 +75,7 @@ async function createWindow() {
       HF_HUB_OFFLINE: packaged ? "1" : process.env.HF_HUB_OFFLINE || "0"
     };
     server = spawn(process.execPath, [serverPath], { cwd, env, stdio: "ignore", windowsHide: true });
-    await Promise.all([waitForServer(PORT), ...(packaged ? [waitForServer(8101), waitForServer(8102)] : [])]);
+    await Promise.all([waitForServer(PORT), ...(packaged ? [waitForServer(8101), waitForServer(8102), waitForServer(8103)] : [])]);
     windowRef = new BrowserWindow({
       width: 1600, height: 1000, minWidth: 1100, minHeight: 720, backgroundColor: "#090b0e",
       autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
