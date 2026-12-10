@@ -1,0 +1,7 @@
+fastapi==0.115.8
+uvicorn[standard]==0.34.0
+python-multipart>=0.0.20
+soundfile>=0.13.1
+huggingface_hub>=0.28.1,<1
+f5-tts>=1.1.0
+git+https://github.com/btsee/oron-tts.git
