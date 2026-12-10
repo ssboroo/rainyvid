@@ -16,6 +16,8 @@ Expected staging layout:
 offline-assets/
   blender/                         # complete portable Blender distribution
   ffmpeg/                          # ffmpeg.exe, ffprobe.exe and build metadata
+  espeak-ng/                       # portable eSpeak NG executable, DLL and language data
+  redistributables/                # bundled Microsoft VC++ runtime used by NSIS custom install
   models/huggingface/hub/           # cached Hugging Face snapshots
   models/MODEL-LICENSES/README.md   # third-party license inventory
 ```
