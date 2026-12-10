@@ -15,12 +15,17 @@ $SpeechExe = Join-Path $SpeechDir "RAINYVID-Speech.exe"
 $Blender = Join-Path $Runtime "blender/blender.exe"
 $Ffmpeg = Join-Path $Runtime "ffmpeg/ffmpeg.exe"
 $Ffprobe = Join-Path $Runtime "ffmpeg/ffprobe.exe"
-foreach ($file in @($RendererExe,$SpeechExe,$Blender,$Ffmpeg,$Ffprobe,(Join-Path $Runtime "models/MODEL-LICENSES/README.md"))) { if (-not (Test-Path $file)) { throw "Installed offline asset missing: $file" } }
+$Espeak = Join-Path $Runtime "espeak-ng/espeak-ng.exe"
+$EspeakLib = Join-Path $Runtime "espeak-ng/libespeak-ng.dll"
+$VcRedist = Join-Path $Runtime "redistributables/vc_redist.x64.exe"
+foreach ($file in @($RendererExe,$SpeechExe,$Blender,$Ffmpeg,$Ffprobe,$Espeak,$EspeakLib,$VcRedist,(Join-Path $Runtime "espeak-ng/espeak-ng-data"),(Join-Path $Runtime "models/MODEL-LICENSES/README.md"))) { if (-not (Test-Path $file)) { throw "Installed offline asset missing: $file" } }
 
 & $Blender --background --factory-startup --version | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Portable Blender failed its startup check." }
 & $Ffmpeg -version | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Portable FFmpeg failed its startup check." }
+& $Espeak --version | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Portable eSpeak NG failed its startup check." }
 
 $SceneScript = Get-ChildItem $RendererDir -Filter "blender_scene.py" -Recurse -File | Select-Object -First 1
 if (-not $SceneScript) { throw "PyInstaller bundle omitted blender_scene.py." }
@@ -39,7 +44,10 @@ $env:HF_HOME = Join-Path $Runtime "models/huggingface"
 $env:HF_HUB_CACHE = Join-Path $env:HF_HOME "hub"
 $env:HF_HUB_OFFLINE = "1"
 $env:TRANSFORMERS_OFFLINE = "1"
-$env:PATH = (Join-Path $Runtime "ffmpeg") + [IO.Path]::PathSeparator + $env:PATH
+$env:PATH = (Join-Path $Runtime "ffmpeg") + [IO.Path]::PathSeparator + (Join-Path $Runtime "espeak-ng") + [IO.Path]::PathSeparator + $env:PATH
+$env:PHONEMIZER_ESPEAK_LIBRARY = $EspeakLib
+$env:PHONEMIZER_ESPEAK_PATH = $Espeak
+$env:ESPEAK_DATA_PATH = Join-Path $Runtime "espeak-ng/espeak-ng-data"
 $env:VIDEO_RENDER_BACKEND = "blender"
 $env:BLENDER_BIN = $Blender
 $env:FFMPEG_BINARY = $Ffmpeg
@@ -75,7 +83,16 @@ try {
   $AudioFile = Join-Path $Smoke "mongolian-tts.wav"
   Invoke-WebRequest -Uri ("http://127.0.0.1:8102/v1/audio/" + $tts.job_id) -OutFile $AudioFile -TimeoutSec 60
   if ((Get-Item $AudioFile).Length -lt 2048) { throw "Mongolian TTS output is unexpectedly small." }
-  Write-Host "Installed offline smoke passed: Blender CPU, FFmpeg/libx264, renderer health, 78-speaker VITS cache and Mongolian WAV synthesis." -ForegroundColor Green
+  Stop-Process -Id $Speech.Id -Force
+  Start-Sleep -Seconds 2
+  $Speech = Start-Process -FilePath $SpeechExe -PassThru -WindowStyle Hidden
+  Wait-LocalPort 8102
+  $kokoroBody = @{ text="RAINYVID offline speech engine test."; language="en"; voice="af_heart"; format="wav" } | ConvertTo-Json
+  $kokoro = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/speech/synthesize" -Method Post -ContentType "application/json" -Body $kokoroBody -TimeoutSec 300
+  $KokoroFile = Join-Path $Smoke "kokoro-tts.wav"
+  Invoke-WebRequest -Uri ("http://127.0.0.1:8102/v1/audio/" + $kokoro.job_id) -OutFile $KokoroFile -TimeoutSec 60
+  if ((Get-Item $KokoroFile).Length -lt 2048) { throw "Kokoro offline synthesis failed." }
+  Write-Host "Installed offline smoke passed: Blender CPU, FFmpeg/libx264, eSpeak NG, renderer health, Mongolian VITS and Kokoro WAV synthesis." -ForegroundColor Green
 } finally {
   if ($Renderer -and -not $Renderer.HasExited) { Stop-Process -Id $Renderer.Id -Force }
   if ($Speech -and -not $Speech.HasExited) { Stop-Process -Id $Speech.Id -Force }
