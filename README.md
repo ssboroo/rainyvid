@@ -2,7 +2,7 @@
 
 **A code-first cinematic video studio with a Windows desktop client.**
 
-RAINYVID turns storyboards into rendered MP4 motion videos using procedural graphics. The default renderer uses Python, Pillow, NumPy and FFmpeg on CPU. It does not download video-model weights and does not require a GPU.
+RAINYVID turns storyboards into rendered MP4 motion videos using procedural graphics. The video renderer uses Blender Cycles CPU and FFmpeg; the speech worker bundles local Mongolian VITS, Kokoro and faster-whisper models. No GPU or paid inference API is required.
 
 ## Default video engine
 
@@ -23,17 +23,16 @@ cd inference
 docker compose up --build -d
 ```
 
-Copy `.env.example` to `.env.local`. The web app connects to the local CPU renderer at port 8101. Speech runs on port 8102, and the isolated OronTTS Python 3.12 worker runs on port 8103.
+Copy `.env.example` to `.env.local`. The web app connects to the local CPU renderer at port 8101. Speech runs on port 8102. The local speech worker uses Mongolian VITS speaker presets and Kokoro multilingual preset voices.
 
 ## Windows desktop — full offline target
 
-The intended end-user experience is one NSIS installer. The release build keeps Python runtimes isolated: isolated Python 3.11 environments for renderer and Coqui/Kokoro/Whisper, and an isolated Python 3.12+ environment for OronTTS. It must bundle Electron/Chromium, the Next.js UI, PyInstaller-packaged CPU renderer and speech workers, portable Blender, FFmpeg, Mongolian VITS, Kokoro and faster-whisper model caches (XTTS-v2 is intentionally excluded because its model license is non-commercial). End users must not install Python, Node.js, Docker, Blender or FFmpeg, configure API keys, or download models after setup.
+The intended end-user experience is one NSIS installer. The release build uses separate Python 3.11 virtual environments for renderer and speech, with CPU-only PyTorch. It bundles Electron/Chromium, the Next.js UI, PyInstaller-packaged CPU workers, portable Blender, FFmpeg, Mongolian VITS, Kokoro and faster-whisper model caches. OronTTS and XTTS-v2 are excluded pending license compatibility review. End users must not install Python, Node.js, Docker, Blender or FFmpeg, configure API keys, or download models after setup.
 
 Build on a connected Windows build machine after staging portable binaries and model caches:
 
 ```powershell
-py -3.11 -m pip install -r scripts/offline-assets-requirements.txt
-py -3.11 scripts/fetch-offline-models.py
+pwsh scripts/prepare-offline-windows.ps1
 npm run desktop:pack:offline
 ```
 
@@ -48,14 +47,14 @@ See [the integration architecture](docs/OPEN_SOURCE_INTEGRATIONS.md) for HyperFr
 - Multilingual project setup and storyboard planning.
 - CPU procedural video worker and asynchronous job status.
 - MP4 proxy route back through the app.
-- Optional Kokoro / Mongolian VITS CPU speech worker.
+- Offline Mongolian VITS multi-speaker presets, Kokoro multilingual presets and faster-whisper CPU lyric alignment.
 - Electron desktop shell and Windows installer workflow.
 
 ## Not yet complete
 
 - Rich authored cinematic scene library, 2.5D/3D environments, character animation and advanced compositing.
 - Production user accounts, persistent project database, durable job queue and object storage.
-- Full offline Windows installer still in progress: local worker supervisor and packaging pipeline are implemented, but portable Blender/FFmpeg and multi-GB model assets must still be staged and the resulting installer must pass offline smoke tests.
+- Full offline Windows installer is automated by the release workflow; it is not considered release-ready until the installed app passes offline startup, Mongolian TTS, renderer and media-tool smoke tests.
 - Final QA of Windows installer and end-to-end rendering on target hardware.
 
 ## Important
