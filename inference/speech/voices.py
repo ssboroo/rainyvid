@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import json
 import os
-import re
-import shutil
+import subprocess
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -79,18 +79,26 @@ async def create_voice_profile(
     if language not in XTTS_LANGUAGES:
         raise HTTPException(400, "XTTS-v2 does not support this language; Mongolian voice cloning is not available in this engine")
     suffix = Path(audio.filename or "reference.wav").suffix.lower()
-    if suffix not in {".wav", ".mp3", ".flac", ".ogg", ".m4a"}:
-        suffix = ".wav"
+    if suffix not in {".wav", ".mp3", ".flac", ".ogg", ".m4a", ".aac"}:
+        raise HTTPException(400, "Use WAV, MP3, FLAC, OGG or M4A audio")
     profile_id = uuid.uuid4().hex
-    destination = VOICE_DIR / f"{profile_id}{suffix}"
-    size = 0
-    try:
-        with destination.open("wb") as out:
+    destination = VOICE_DIR / f"{profile_id}.wav"
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as handle:
+        source = Path(handle.name)
+        size = 0
+        try:
             while chunk := await audio.read(1024 * 1024):
                 size += len(chunk)
                 if size > 25 * 1024 * 1024:
                     raise HTTPException(413, "Voice reference must be 25 MB or smaller")
-                out.write(chunk)
+                handle.write(chunk)
+        except Exception:
+            source.unlink(missing_ok=True)
+            raise
+    try:
+        converted = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(source), "-ac", "1", "-ar", "24000", str(destination)], capture_output=True, text=True, timeout=45)
+        if converted.returncode:
+            raise HTTPException(400, "Could not decode audio. Try a WAV, MP3 or FLAC recording.")
         info = sf.info(str(destination))
         if info.duration < 3 or info.duration > 30:
             raise HTTPException(400, "Use a clean 3–30 second voice sample")
@@ -105,6 +113,8 @@ async def create_voice_profile(
     except Exception as exc:
         destination.unlink(missing_ok=True)
         raise HTTPException(400, f"Could not read reference audio: {str(exc)[:250]}") from exc
+    finally:
+        source.unlink(missing_ok=True)
 
 
 @router.delete("/v1/voices/{profile_id}")
