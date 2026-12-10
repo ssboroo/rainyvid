@@ -65,7 +65,8 @@ def synthesize(request: SpeechRequest):
     try:
         if request.voice_profile_id:
             sample_rate = synthesize_cloned(request.text, language, request.voice_profile_id, output)
-            audio = sf.read(str(output), dtype="float32")[0]\n        elif language in {"mn", "mongolian"}:
+            audio = sf.read(str(output), dtype="float32")[0]
+        elif language in {"mn", "mongolian"}:
             synth = get_mongolian()
             audio = synth.tts(request.text, speaker_name=mongolian_speaker)
             sample_rate = 22050
