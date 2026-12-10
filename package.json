@@ -12,7 +12,7 @@
     "desktop": "electron .",
     "desktop:pack": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-offline-windows.ps1",
     "desktop:pack:offline": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-offline-windows.ps1",
-    "desktop:pack:preview": "npm run build && electron-builder --win nsis",
+    "desktop:pack:preview": "npm run build && electron-builder --win nsis --publish never",
     "offline:fetch-models": "python scripts/fetch-offline-models.py"
   },
   "dependencies": {
