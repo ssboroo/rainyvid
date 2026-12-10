@@ -39,6 +39,15 @@ This is procedural motion graphics, not text-to-video AI. It creates cinematic a
 
 The optional CPU speech service exposes `POST /v1/speech/synthesize` and returns a WAV file URL. Kokoro supports several languages; Mongolian uses the separate VITS model. Actual supported voice/language availability depends on the selected checkpoint.
 
+### Bundled typography and voice library
+
+- The web/Electron app self-hosts **Noto Sans** (Mongolian Cyrillic, multiple weights), **Noto Serif**, **Manrope**, and **Noto Sans Mongolian** (traditional vertical Mongolian script glyph coverage). Font packages are bundled at build time; no Google Fonts runtime request is required. Noto font packages are SIL Open Font License 1.1.
+- `GET /v1/voices` lists available local speech engines and saved voice profiles.
+- `POST /v1/voices/clone` accepts a clean 3–30 second reference recording (WAV/MP3/FLAC/OGG/M4A, max 25 MB), requires explicit speaker consent, normalizes it with FFmpeg and stores a local profile.
+- `POST /v1/speech/synthesize` accepts optional `voice_profile_id`. The opt-in **Coqui XTTS-v2** cloning path supports only its published languages (English, Spanish, French, German, Italian, Portuguese, Polish, Turkish, Russian, Dutch, Czech, Arabic, Chinese, Japanese, Hungarian, Korean and Hindi). The model is downloaded on first use and runs locally on CPU; it can be slow.
+- **Mongolian TTS remains the Bokhbat Mongolian VITS checkpoint. XTTS-v2 does not list Mongolian, so Mongolian voice cloning is not falsely advertised or enabled.** A compatible Mongolian RVC/so-vits-svc checkpoint and its model license would be required for Mongolian voice conversion/cloning. The core UI clearly marks this limitation.
+- XTTS-v2 weights are governed by the Coqui Public Model License, not the same permissive license as the RAINYVID app. Review the model license and any commercial-use conditions before distributing the weights or offering paid hosted cloning. Keep reference recordings private and delete profiles when no longer needed.
+
 ## Production notes
 
 - CPU rendering is compute-intensive. Start with one worker and short previews.
