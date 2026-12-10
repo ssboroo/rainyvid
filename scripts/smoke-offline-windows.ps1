@@ -16,7 +16,7 @@ $Blender = Join-Path $Runtime "blender/blender.exe"
 $Ffmpeg = Join-Path $Runtime "ffmpeg/ffmpeg.exe"
 $Ffprobe = Join-Path $Runtime "ffmpeg/ffprobe.exe"
 $VcRedist = Join-Path $Runtime "redistributables/vc_redist.x64.exe"
-foreach ($file in @($RendererExe,$SpeechExe,$Blender,$Ffmpeg,$Ffprobe,$VcRedist,(Join-Path $Runtime "models/MODEL-LICENSES/README.md"))) { if (-not (Test-Path $file)) { throw "Installed offline asset missing: $file" } }
+foreach ($file in @($RendererExe,$SpeechExe,$Blender,$Ffmpeg,$Ffprobe,$VcRedist,(Join-Path $Runtime "models/MODEL-LICENSES/README.md"),(Join-Path $Runtime "models/MODEL-LICENSES/python-speech-licenses.md"))) { if (-not (Test-Path $file)) { throw "Installed offline asset missing: $file" } }
 foreach ($modelCache in @("models--Bokhbat--mongolian-vits-tts","models--hexgrad--Kokoro-82M","models--Systran--faster-whisper-small")) {
   if (-not (Test-Path (Join-Path $Runtime ("models/huggingface/hub/" + $modelCache)))) { throw "Offline model cache missing: $modelCache" }
 }
