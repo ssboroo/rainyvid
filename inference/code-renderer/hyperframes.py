@@ -11,7 +11,7 @@ from typing import Any
 
 def _command(args: list[str]) -> list[str]:
     configured = os.getenv("HYPERFRAMES_BIN")
-    executable = configured or shutil.which("hyperframes") or shutil.which("npx")
+    executable = configured or shutil.which("hyperframes")
     if not executable:
         raise RuntimeError(
             "HyperFrames CLI not found. Install Node.js >=22.19, FFmpeg, "
@@ -20,7 +20,7 @@ def _command(args: list[str]) -> list[str]:
     command = (
         [executable, *args]
         if Path(executable).name.lower().startswith("hyperframes")
-        else [executable, "hyperframes", *args]
+        else [executable, *args]
     )
     if os.name == "nt" and executable.lower().endswith((".cmd", ".bat")):
         return [
