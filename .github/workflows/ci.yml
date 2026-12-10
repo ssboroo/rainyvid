@@ -22,6 +22,8 @@ jobs:
         run: docker build -t rainyvid-code-renderer ./inference/code-renderer
       - name: Build local speech and voice-cloning worker image
         run: docker build -t rainyvid-speech ./inference/speech
+      - name: Build isolated OronTTS Python 3.12 worker image
+        run: docker build -t rainyvid-oron-worker ./inference/oron-worker
       - name: Unit test integration adapters
         run: docker run --rm --entrypoint python rainyvid-code-renderer -m unittest discover -s tests -v
       - name: Smoke test integration adapters
