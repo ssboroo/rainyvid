@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 
 import soundfile as sf
+import httpx
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
 router = APIRouter()
@@ -20,8 +21,6 @@ VOICE_DIR.mkdir(parents=True, exist_ok=True)
 PROFILE_FILE = VOICE_DIR / "profiles.json"
 XTTS_LANGUAGES = ["en", "es", "fr", "de", "it", "pt", "pl", "tr", "ru", "nl", "cs", "ar", "zh-cn", "ja", "hu", "ko", "hi"]
 XTTS_ENGINE = None
-ORON_ENGINE = None
-ORON_ASSETS = None
 
 
 def _profiles():
@@ -52,37 +51,30 @@ def get_xtts():
     return XTTS_ENGINE
 
 
-def get_oron():
-    global ORON_ENGINE, ORON_ASSETS
-    if ORON_ENGINE is None:
-        from huggingface_hub import hf_hub_download
-        from f5_tts.api import F5TTS
-        ORON_ASSETS = {
-            "checkpoint": hf_hub_download("btsee/oron-tts", "model.safetensors"),
-            "vocab": hf_hub_download("btsee/oron-tts", "vocab.txt"),
-            "male_audio": hf_hub_download("btsee/oron-tts", "voices/male.wav"),
-            "male_text": hf_hub_download("btsee/oron-tts", "voices/male.txt"),
-            "female_audio": hf_hub_download("btsee/oron-tts", "voices/female.wav"),
-            "female_text": hf_hub_download("btsee/oron-tts", "voices/female.txt"),
-        }
-        ORON_ENGINE = F5TTS(model="F5TTS_v1_Base", ckpt_file=ORON_ASSETS["checkpoint"], vocab_file=ORON_ASSETS["vocab"], use_ema=False, device="cpu")
-    return ORON_ENGINE, ORON_ASSETS
-
-
 def synthesize_oron(text: str, output: Path, voice: str = "male", reference_audio: str | None = None, reference_text: str | None = None):
-    from oron_tts.text import MongolianNormalizer
-    engine, assets = get_oron()
-    if reference_audio:
-        ref_file = reference_audio
-        ref_text = reference_text or ""
-    else:
-        voice = "female" if voice in {"female", "oron_female"} else "male"
-        ref_file = assets[f"{voice}_audio"]
-        ref_text = Path(assets[f"{voice}_text"]).read_text("utf-8").strip()
-    normalized = MongolianNormalizer().normalize(text, strict=True)
-    wav, sample_rate, _ = engine.infer(ref_file=ref_file, ref_text=ref_text, gen_text=normalized, nfe_step=32, cfg_strength=2.0, sway_sampling_coef=-1.0, seed=0)
-    sf.write(str(output), wav, sample_rate)
-    return sample_rate
+    """Delegate OronTTS to its isolated Python 3.12 worker."""
+    endpoint = os.getenv("ORON_WORKER_URL", "http://127.0.0.1:8103/v1/speech/synthesize")
+    data = {
+        "text": text,
+        "voice": "female" if voice in {"female", "oron_female"} else "male",
+        "reference_text": reference_text or "",
+    }
+    try:
+        if reference_audio:
+            with open(reference_audio, "rb") as source:
+                response = httpx.post(
+                    endpoint,
+                    data=data,
+                    files={"reference_audio": (Path(reference_audio).name, source, "audio/wav")},
+                    timeout=600.0,
+                )
+        else:
+            response = httpx.post(endpoint, data=data, timeout=600.0)
+        response.raise_for_status()
+        output.write_bytes(response.content)
+        return sf.info(str(output)).samplerate
+    except httpx.HTTPError as exc:
+        raise RuntimeError(f"OronTTS local worker failed: {str(exc)[:400]}") from exc
 
 
 @router.get("/v1/voices")
