@@ -25,14 +25,18 @@ docker compose up --build -d
 
 Copy `.env.example` to `.env.local`. The web app connects to the local CPU renderer at port 8101. Speech is an optional separate service on port 8102.
 
-## Windows desktop
+## Windows desktop — full offline target
+
+The intended end-user experience is one NSIS installer. It must bundle Electron/Chromium, the Next.js UI, PyInstaller-packaged CPU renderer and speech workers, portable Blender, FFmpeg, Mongolian VITS, OronTTS, Kokoro and faster-whisper model caches. End users must not install Python, Node.js, Docker, Blender or FFmpeg, configure API keys, or download models after setup.
+
+Build on a connected Windows build machine after staging the portable binaries and model caches described in [offline-assets](offline-assets/README.md):
 
 ```powershell
-npm install
-npm run desktop:pack
+python scripts/fetch-offline-models.py
+npm run desktop:pack:offline
 ```
 
-The Windows installer bundles the desktop web app. The CPU renderer service must also be started or packaged with the desktop distribution; that packaging step is not yet complete.
+The offline packaging script fails closed when a required binary/model cache or license inventory is absent. The regular Electron shell is not the full offline product and must not be presented as the final offline installer.
 
 ## Open-source integration engines
 
@@ -50,7 +54,7 @@ See [the integration architecture](docs/OPEN_SOURCE_INTEGRATIONS.md) for HyperFr
 
 - Rich authored cinematic scene library, 2.5D/3D environments, character animation and advanced compositing.
 - Production user accounts, persistent project database, durable job queue and object storage.
-- Fully bundled offline Windows renderer and speech runtime (speech models are currently downloaded into persistent worker caches on first use).
+- Full offline Windows installer still in progress: local worker supervisor and packaging pipeline are implemented, but portable Blender/FFmpeg and multi-GB model assets must still be staged and the resulting installer must pass offline smoke tests.
 - Final QA of Windows installer and end-to-end rendering on target hardware.
 
 ## Important
