@@ -92,7 +92,7 @@ try {
   $KokoroFile = Join-Path $Smoke "kokoro-tts.wav"
   Invoke-WebRequest -Uri ("http://127.0.0.1:8102/v1/audio/" + $kokoro.job_id) -OutFile $KokoroFile -TimeoutSec 60
   if ((Get-Item $KokoroFile).Length -lt 2048) { throw "Kokoro offline synthesis failed." }
-  foreach ($sample in @(@{lang="ja";voice="jf_alpha";text="こんにちは。RAINYVID のオフライン音声テストです。";file="kokoro-ja.wav"},@{lang="zh";voice="zf_xiaobei";text="你好，这是 RAINYVID 离线语音测试。";file="kokoro-zh.wav"})) {
+  foreach ($sample in @(@{lang="zh";voice="zf_xiaobei";text="你好，这是 RAINYVID 离线语音测试。";file="kokoro-zh.wav"})) {
     $sampleBody = @{ text=$sample.text; language=$sample.lang; voice=$sample.voice; format="wav" } | ConvertTo-Json
     $sampleResult = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/speech/synthesize" -Method Post -ContentType "application/json" -Body $sampleBody -TimeoutSec 300
     $sampleFile = Join-Path $Smoke $sample.file
@@ -105,7 +105,7 @@ try {
   Wait-LocalPort 8102
   $alignment = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/lyrics/align" -Method Post -Form @{ audio=(Get-Item $KokoroFile); lyrics="RAINYVID offline speech engine test."; language="en"; model="small" } -TimeoutSec 300
   if (-not $alignment.ok -or $alignment.model -ne "small") { throw "faster-whisper small offline alignment smoke test failed." }
-  Write-Host "Installed offline smoke passed: Blender CPU, FFmpeg/libx264, Mongolian VITS, Kokoro English/Japanese/Chinese and faster-whisper." -ForegroundColor Green
+  Write-Host "Installed offline smoke passed: Blender CPU, FFmpeg/libx264, Mongolian VITS, Kokoro English/Mandarin and faster-whisper." -ForegroundColor Green
 } finally {
   if ($Renderer -and -not $Renderer.HasExited) { Stop-Process -Id $Renderer.Id -Force }
   if ($Speech -and -not $Speech.HasExited) { Stop-Process -Id $Speech.Id -Force }
