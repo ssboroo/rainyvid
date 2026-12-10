@@ -85,13 +85,13 @@ export async function submitVideoJob(input: {
 }
 
 export async function synthesizeSpeech(input: {
-  text: string; language: string; voice?: string; format?: string;
+  text: string; language: string; voice?: string; format?: string; voice_profile_id?: string;
 }): Promise<RemoteResult> {
   guard("SPEECH");
   return postJson(required("SPEECH_PROVIDER_URL"), process.env.SPEECH_PROVIDER_API_KEY, {
     input: input.text, text: input.text, language: input.language,
     voice: input.voice || process.env.SPEECH_DEFAULT_VOICE || "default",
-    format: input.format || "mp3"
+    format: input.format || "mp3", voice_profile_id: input.voice_profile_id
   }, process.env.SPEECH_PROVIDER || "configured-remote");
 }
 
