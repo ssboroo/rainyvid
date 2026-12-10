@@ -105,6 +105,24 @@ try {
   Wait-LocalPort 8102
   $alignment = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/lyrics/align" -Method Post -Form @{ audio=(Get-Item $KokoroFile); lyrics="RAINYVID offline speech engine test."; language="en"; model="small" } -TimeoutSec 300
   if (-not $alignment.ok -or $alignment.model -ne "small") { throw "faster-whisper small offline alignment smoke test failed." }
+
+  # Stop the direct workers, then verify the packaged Electron app supervises
+  # the local renderer/speech workers and serves the Next.js UI itself.
+  Stop-Process -Id $Speech.Id -Force
+  Stop-Process -Id $Renderer.Id -Force
+  Start-Sleep -Seconds 2
+  $env:RAINYVID_SMOKE_TEST = "1"
+  $AppExe = Join-Path $InstallDir "RAINYVID.exe"
+  $App = Start-Process -FilePath $AppExe -PassThru -WindowStyle Hidden
+  Wait-LocalPort 3210
+  Wait-LocalPort 8101
+  Wait-LocalPort 8102
+  $Page = Invoke-WebRequest -Uri "http://127.0.0.1:3210/" -TimeoutSec 60
+  if ($Page.StatusCode -ne 200 -or $Page.Content -notmatch "RAINYVID") { throw "Packaged Electron app did not serve the local RAINYVID UI." }
+  $VoiceApi = Invoke-RestMethod -Uri "http://127.0.0.1:3210/api/voices" -TimeoutSec 300
+  if (-not $VoiceApi.ok -or $VoiceApi.voices.Count -lt 2) { throw "Packaged UI-to-speech voice API smoke test failed." }
+  & taskkill.exe /PID $App.Id /T /F | Out-Null
+  Remove-Item Env:RAINYVID_SMOKE_TEST -ErrorAction SilentlyContinue
   Write-Host "Installed offline smoke passed: Blender CPU, FFmpeg/libx264, Mongolian VITS, Kokoro English/Mandarin and faster-whisper." -ForegroundColor Green
 } finally {
   if ($Renderer -and -not $Renderer.HasExited) { Stop-Process -Id $Renderer.Id -Force }
