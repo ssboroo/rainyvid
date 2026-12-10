@@ -81,9 +81,6 @@ def get_kokoro(language: str):
         if code == "a":
             from misaki import en
             pipeline.g2p = en.G2P(trf=False, british=False, fallback=None, unk="")
-        elif code == "j":
-            from misaki import ja
-            pipeline.g2p = ja.JAG2P(version="pyopenjtalk")
         kokoro_pipelines[code] = pipeline
     return kokoro_pipelines[code], default_voice
 
