@@ -68,9 +68,9 @@ Copy-Item (Join-Path $BlenderExe.Directory.FullName "*") $BlenderDir -Recurse -F
 "Blender $BlenderVersion source: https://download.blender.org/source/blender-$BlenderVersion.tar.xz" | Set-Content (Join-Path $BlenderDir "blender-source.txt")
 Copy-Item $FfmpegExe.FullName $FfmpegDir -Force
 Copy-Item $FfprobeExe.FullName $FfmpegDir -Force
-Copy-Item $EspeakExe.FullName $EspeakDir -Force
+Copy-Item (Join-Path $EspeakExe.Directory.FullName "*") $EspeakDir -Recurse -Force
 Copy-Item $EspeakLib.FullName $EspeakDir -Force
-Copy-Item $EspeakData.FullName $EspeakDir -Recurse -Force
+if (-not (Test-Path (Join-Path $EspeakDir "espeak-ng-data"))) { Copy-Item $EspeakData.FullName $EspeakDir -Recurse -Force }
 
 & (Join-Path $FfmpegDir "ffmpeg.exe") -version 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-version.txt")
 & (Join-Path $FfmpegDir "ffmpeg.exe") -L 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-license.txt")
