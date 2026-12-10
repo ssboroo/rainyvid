@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "desktop": "electron .",
-    "desktop:pack": "npm run build && electron-builder --win nsis"
+    "desktop:pack": "npm run build && electron-builder --win nsis",
+    "desktop:pack:offline": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-offline-windows.ps1"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.0.0",
