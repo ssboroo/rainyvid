@@ -47,8 +47,8 @@ $LicenseDir = Join-Path $Assets "models/MODEL-LICENSES"
 New-Item -ItemType Directory -Force -Path $LicenseDir | Out-Null
 Copy-Item (Join-Path $Root "docs/OFFLINE_MODEL_LICENSES.md") (Join-Path $LicenseDir "README.md") -Force
 
-py -3.11 -m pip install -r (Join-Path $Root "scripts/offline-assets-requirements.txt")
-py -3.11 (Join-Path $Root "scripts/fetch-offline-models.py")
+python -m pip install -r (Join-Path $Root "scripts/offline-assets-requirements.txt")
+python (Join-Path $Root "scripts/fetch-offline-models.py")
 if ($LASTEXITCODE -ne 0) { throw "Model cache download failed." }
 
 Require-File (Join-Path $BlenderDir "blender.exe")
