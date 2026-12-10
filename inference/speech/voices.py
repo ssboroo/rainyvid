@@ -85,7 +85,7 @@ def list_voices():
 async def create_voice_profile(
     audio: UploadFile = File(...),
     name: str = Form(...),
-    language: str = Form("en"),
+    language: str = Form("mn"),
     consent: bool = Form(False),
     reference_text: str = Form(""),
 ):
