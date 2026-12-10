@@ -4,7 +4,7 @@
 #define SourceDir AddBackslash(SourcePath) + "..\release\win-unpacked"
 
 [Setup]
-AppId={{9A32D8E4-6C81-4A9D-9A41-RAINYVID0020}
+AppId={{9A32D8E4-6C81-4A9D-9A41-02A1D0020020}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
