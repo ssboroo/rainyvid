@@ -1,11 +1,16 @@
 $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$Installer = Get-ChildItem (Join-Path $Root "release") -Filter "*.exe" | Where-Object { $_.Name -notmatch "uninstaller" } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $Installer) { throw "NSIS installer was not created." }
+$ReleaseDir = Join-Path $Root "release"
+$Installer = Join-Path $ReleaseDir "RAINYVID_Setup.exe"
+if (-not (Test-Path $Installer)) { throw "Inno Setup installer was not created." }
+$Slices = @(Get-ChildItem $ReleaseDir -Filter "RAINYVID_Setup-*.bin" -File)
+if (-not $Slices) { throw "Inno Setup data slice is missing; keep the setup executable and all .bin slices together." }
+$SliceBytes = ($Slices | Measure-Object -Property Length -Sum).Sum
+if ($SliceBytes -lt 100MB) { throw "Installer data slices are unexpectedly small ($SliceBytes bytes)." }
 $InstallDir = Join-Path $env:LOCALAPPDATA "RAINYVID-Offline-Smoke"
 if (Test-Path $InstallDir) { Remove-Item $InstallDir -Recurse -Force }
-Write-Host "Installing $($Installer.FullName) silently..."
-$Install = Start-Process -FilePath $Installer.FullName -ArgumentList @("/S", "/D=$InstallDir") -Wait -PassThru
+Write-Host "Installing Inno Setup bundle $Installer with $($Slices.Count) data slice(s)..."
+$Install = Start-Process -FilePath $Installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$InstallDir") -Wait -PassThru
 if ($Install.ExitCode -ne 0) { throw "NSIS installer exited with code $($Install.ExitCode)." }
 $Runtime = Join-Path $InstallDir "resources/runtime"
 $RendererDir = Join-Path $Runtime "renderer/RAINYVID-Renderer"
@@ -123,7 +128,7 @@ try {
   if (-not $VoiceApi.ok -or $VoiceApi.voices.Count -lt 2) { throw "Packaged UI-to-speech voice API smoke test failed." }
   & taskkill.exe /PID $App.Id /T /F | Out-Null
   Remove-Item Env:RAINYVID_SMOKE_TEST -ErrorAction SilentlyContinue
-  Write-Host "Installed offline smoke passed: Blender CPU, FFmpeg/libx264, Mongolian VITS, Kokoro English/Mandarin and faster-whisper." -ForegroundColor Green
+  Write-Host "Installed offline smoke passed: Inno Setup bundle, Blender CPU, FFmpeg/libx264, Mongolian VITS, Kokoro English/Mandarin and faster-whisper." -ForegroundColor Green
 } finally {
   if ($Renderer -and -not $Renderer.HasExited) { Stop-Process -Id $Renderer.Id -Force }
   if ($Speech -and -not $Speech.HasExited) { Stop-Process -Id $Speech.Id -Force }
