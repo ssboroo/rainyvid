@@ -12,7 +12,7 @@ offline-assets/
 ```
 
 On a connected build machine only:
-1. Install the build-time Python requirements (not needed on end-user PCs).
+1. Install the connected-build-only requirements with `python -m pip install -r scripts/offline-assets-requirements.txt` (not needed on end-user PCs).
 2. Run `python scripts/fetch-offline-models.py` to cache Mongolian VITS, OronTTS, Kokoro and faster-whisper.
 3. Stage a portable Blender CPU distribution and FFmpeg binaries.
 4. Review and record the exact upstream model/binary licenses and attributions in `models/MODEL-LICENSES/README.md`.
