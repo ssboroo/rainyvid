@@ -25,7 +25,7 @@ const initialTracks: Track[] = [
   { id:"music",name:"Хөгжим · Морин хуур",detail:"FFmpeg audio mix",kind:"music",clips:[{id:"m1",label:"Morin khuur · Ambient",start:0,duration:60,color:"cyan"}]},
   { id:"sfx",name:"Орчны эффект",detail:"Wind · Rain · Horse steps",kind:"sfx",clips:[{id:"s1",label:"Салхи · Бороо",start:18,duration:16,color:"teal"},{id:"s2",label:"Морины төвөргөөн",start:39,duration:12,color:"teal"}]}
 ];
-const initial: Project = {fontFamily:"noto-sans",title:"Туульс ба өв соёл",script:"Хөх тэнгэрийн доорх уудам тал нутагт, хүлэг морьдын төвөргөөн алсад цуурайтна. Монгол гэрийн яндангаас утаа суунаглаж, борооны үүлс уулсын дээгүүр нүүнэ.",prompt:"Cinematic Mongolian steppe, traditional ger, wild horses running across green grassland, distant mountains, dramatic storm clouds, atmospheric natural light.",duration:60,ratio:"16:9",resolution:"720p",environment:"mountains",atmosphere:"storm",camera:"dolly",voice:"default",volume:78,speed:100,tracks:initialTracks};
+const initial: Project = {fontFamily:"noto-sans",title:"Туульс ба өв соёл",script:"Хөх тэнгэрийн доорх уудам тал нутагт, хүлэг морьдын төвөргөөн алсад цуурайтна. Монгол гэрийн яндангаас утаа суунаглаж, борооны үүлс уулсын дээгүүр нүүнэ.",prompt:"Cinematic Mongolian steppe, traditional ger, wild horses running across green grassland, distant mountains, dramatic storm clouds, atmospheric natural light.",duration:60,ratio:"16:9",resolution:"720p",environment:"mountains",atmosphere:"storm",camera:"dolly",voice:"speaker_0",volume:78,speed:100,tracks:initialTracks};
 const icons:Record<Kind,ComponentType<{size?:number}>>={video:Film,text:Captions,voice:Mic2,narration:Subtitles,music:Music2,sfx:AudioLines};
 const fmt=(s:number)=>{const m=Math.floor(s/60),sec=Math.floor(s%60);return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0")};
 const STORAGE_KEY="rainyvid.editor.project.v1";
@@ -42,6 +42,7 @@ export default function EditorPage(){
   const [saving,setSaving]=useState(false);
   const [voiceBusy,setVoiceBusy]=useState(false);
   const [speechLanguage,setSpeechLanguage]=useState("mn");
+  const [mongolianSpeakers,setMongolianSpeakers]=useState<Array<{id:string;label:string}>>([]);
   const [alignmentBusy,setAlignmentBusy]=useState(false);
   const [alignmentResult,setAlignmentResult]=useState<AlignmentResult|null>(null);
   const [renderBusy,setRenderBusy]=useState(false);
@@ -60,7 +61,6 @@ export default function EditorPage(){
   useEffect(()=>{if(!playing)return;const timer=window.setInterval(()=>setPlayhead(v=>v>=project.duration?0:v+.25),250);return()=>window.clearInterval(timer)},[playing,project.duration]);
   useEffect(()=>{if(notice){const timer=window.setTimeout(()=>setNotice(""),4500);return()=>window.clearTimeout(timer)}},[notice]);
   useEffect(()=>{if(audioRef.current){audioRef.current.volume=project.volume/100;audioRef.current.playbackRate=project.speed/100}},[voiceUrl,project.volume,project.speed]);
-  const [mongolianSpeakers,setMongolianSpeakers]=useState<Array<{id:string;label:string}>>([]);
   useEffect(()=>{fetch("/api/voices").then(r=>r.json()).then(d=>setMongolianSpeakers(Array.isArray(d.voices)?d.voices:[])).catch(()=>{})},[]);
 
   function saveProject(){setSaving(true);try{localStorage.setItem(STORAGE_KEY,JSON.stringify(project));setNotice("Төсөл энэ төхөөрөмжид хадгалагдлаа.")}catch{setNotice("Хадгалах боломжгүй. Browser storage дүүрсэн байж магадгүй.")}finally{setSaving(false)}}
