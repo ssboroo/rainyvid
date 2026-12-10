@@ -91,7 +91,7 @@ export async function synthesizeSpeech(input: {
   return postJson(required("SPEECH_PROVIDER_URL"), process.env.SPEECH_PROVIDER_API_KEY, {
     input: input.text, text: input.text, language: input.language,
     voice: input.voice || process.env.SPEECH_DEFAULT_VOICE || "default",
-    format: input.format || "mp3"
+    format: input.format || "wav"
   }, process.env.SPEECH_PROVIDER || "configured-remote");
 }
 
