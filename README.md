@@ -23,17 +23,17 @@ cd inference
 docker compose up --build -d
 ```
 
-Copy `.env.example` to `.env.local`. The web app connects to the local CPU renderer at port 8101. Speech is an optional separate service on port 8102.
+Copy `.env.example` to `.env.local`. The web app connects to the local CPU renderer at port 8101. Speech runs on port 8102, and the isolated OronTTS Python 3.12 worker runs on port 8103.
 
 ## Windows desktop — full offline target
 
-The intended end-user experience is one NSIS installer. It must bundle Electron/Chromium, the Next.js UI, PyInstaller-packaged CPU renderer and speech workers, portable Blender, FFmpeg, Mongolian VITS, OronTTS, Kokoro and faster-whisper model caches. End users must not install Python, Node.js, Docker, Blender or FFmpeg, configure API keys, or download models after setup.
+The intended end-user experience is one NSIS installer. The release build keeps Python runtimes isolated: renderer 3.11, Coqui/Kokoro/Whisper 3.10, and OronTTS 3.12+. It must bundle Electron/Chromium, the Next.js UI, PyInstaller-packaged CPU renderer and speech workers, portable Blender, FFmpeg, Mongolian VITS, OronTTS, Kokoro and faster-whisper model caches. End users must not install Python, Node.js, Docker, Blender or FFmpeg, configure API keys, or download models after setup.
 
 Build on a connected Windows build machine after staging the portable binaries and model caches described in [offline-assets](offline-assets/README.md):
 
 ```powershell
-python -m pip install -r scripts/offline-assets-requirements.txt
-python scripts/fetch-offline-models.py
+py -3.10 -m pip install -r scripts/offline-assets-requirements.txt
+py -3.10 scripts/fetch-offline-models.py
 npm run desktop:pack:offline
 ```
 
