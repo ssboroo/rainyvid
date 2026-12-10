@@ -23,17 +23,14 @@ services:
       - "127.0.0.1:8102:8102"
     environment:
       AUDIO_OUTPUT_DIR: /data/audio
-      VOICE_PROFILE_DIR: /data/voices
       HF_HOME: /models/huggingface
       TTS_HOME: /models/tts
     volumes:
       - model-cache:/models
       - audio-data:/data/audio
-      - voice-data:/data/voices
     restart: unless-stopped
 
 volumes:
   model-cache:
   video-data:
   audio-data:
-  voice-data:
