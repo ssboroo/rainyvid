@@ -14,7 +14,7 @@ On a connected build machine only:
 1. Install Python 3.11 and 3.12+ on the connected Windows build machine. The build script uses isolated runtimes: renderer and Coqui/Kokoro/Whisper each in isolated Python 3.11 environments, and OronTTS in isolated Python 3.12+ environment.
 2. Install model-fetch requirements with `py -3.11 -m pip install -r scripts/offline-assets-requirements.txt` (not needed on end-user PCs).
 3. Run `py -3.11 scripts/fetch-offline-models.py` to cache Mongolian VITS, OronTTS, Kokoro and faster-whisper.
-4. Stage a portable Blender CPU distribution and FFmpeg binaries.
+4. Run `pwsh scripts/prepare-offline-windows.ps1` to stage portable Blender, FFmpeg, model weights and license notices.
 5. Review and record the exact upstream model/binary licenses and attributions in `models/MODEL-LICENSES/README.md`.
 6. Run `npm run desktop:pack:offline`.
 
