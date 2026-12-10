@@ -8,7 +8,7 @@ pwsh scripts/prepare-offline-windows.ps1
 npm run desktop:pack:offline
 ```
 
-The preparation script downloads the portable Blender 4.5.15 distribution, FFmpeg Windows essentials with GPL/libx264 support, and the Apache/MIT licensed model caches used by the app: Mongolian VITS, Kokoro-82M (English/Mandarin G2P) and faster-whisper small. It writes model license notices and records FFmpeg build configuration.
+The preparation script downloads the portable Blender 4.5.17 distribution, FFmpeg Windows essentials with GPL/libx264 support, and the Apache/MIT licensed model caches used by the app: Mongolian VITS, Kokoro-82M (English/Mandarin G2P) and faster-whisper small. It writes model license notices and records FFmpeg build configuration.
 
 Expected staging layout:
 
