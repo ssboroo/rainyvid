@@ -1,4 +1,4 @@
-FROM python:3.10-slim
+FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1 HF_HOME=/models/huggingface TTS_HOME=/models/tts
 RUN apt-get update && apt-get install -y --no-install-recommends git espeak-ng libsndfile1 ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
