@@ -6,7 +6,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-    branches: [main]
+    branches: ["feat/rainyvid-foundation"]
 
 concurrency:
   group: rainyvid-windows-${{ github.ref }}
