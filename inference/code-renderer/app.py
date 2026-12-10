@@ -262,7 +262,7 @@ def health():
     backend = policy["backend"]
     blender_bin = os.getenv("BLENDER_BIN", "blender")
     blender_path = blender_bin if Path(blender_bin).is_file() else shutil.which(blender_bin)
-    hyperframes_bin = os.getenv("HYPERFRAMES_BIN") or shutil.which("hyperframes") or shutil.which("npx")
+    hyperframes_bin = os.getenv("HYPERFRAMES_BIN") or shutil.which("hyperframes")
     engines = {"hyperframes": "HyperFrames HTML/CSS + Chromium software + FFmpeg",
                "blender": "Blender Cycles CPU + FFmpeg", "pillow": "Pillow + NumPy + FFmpeg"}
     return {"ok": True, "service": "rainyvid-code-renderer", "gpu_required": False,
