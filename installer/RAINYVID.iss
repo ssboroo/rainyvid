@@ -1,7 +1,7 @@
 #define AppName "RAINYVID"
 #define AppVersion "0.2.0"
 #define AppPublisher "RAINYVID"
-#define SourceDir AddBackslash(SourcePath) + "..\release\win-unpacked"
+#define ProjectDir AddBackslash(SourcePath) + ".."
 
 [Setup]
 AppId={{9A32D8E4-6C81-4A9D-9A41-02A1D0020020}
@@ -13,7 +13,7 @@ DefaultGroupName=RAINYVID
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 PrivilegesRequired=admin
-OutputDir=..\release
+OutputDir={#ProjectDir}\release
 OutputBaseFilename=RAINYVID_Setup
 SetupLogging=yes
 UninstallDisplayName=RAINYVID
@@ -37,7 +37,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#ProjectDir}\release\win-unpacked\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\RAINYVID"; Filename: "{app}\RAINYVID.exe"
