@@ -270,7 +270,7 @@ def main():
     scene=bpy.context.scene
     scene.render.engine="CYCLES"
     scene.cycles.device="CPU"
-    scene.cycles.samples=int(os.getenv("BLENDER_SAMPLES","16"))
+    scene.cycles.samples=int(request.get("render_samples", os.getenv("BLENDER_SAMPLES","16")) )
     # Portable CPU builds may omit OpenImageDenoise; disable denoising so rendering works across them.
     scene.cycles.use_denoising=False
     scene.render.threads_mode="FIXED"
