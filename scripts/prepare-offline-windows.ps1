@@ -4,8 +4,8 @@ $Assets = Join-Path $Root "offline-assets"
 $Temp = Join-Path $env:TEMP "rainyvid-offline-assets"
 $BlenderVersion = "4.5.17"
 $BlenderUrl = "https://download.blender.org/release/Blender4.5/blender-$BlenderVersion-windows-x64.zip"
-$FfmpegUrl = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip"
-$FfmpegSha256 = "B9BBBB3ACECE000CBEEC994F856649354E52C773807841E78908374B24D658FD"
+$FfmpegUrl = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-10-15-30/ffmpeg-n9.1-34-g0cad0744d7-win64-gpl-9.1.zip"
+$FfmpegSha256 = "6CF03DD7D3C6EF2A2F7FD75773C1A4103AF6F7CD24D1AF4F998E63B749907102"
 $VcRedistUrl = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 
 function Download-File([string]$Url, [string]$Path) {
@@ -25,7 +25,7 @@ New-Item -ItemType Directory -Force -Path $BlenderDir, $FfmpegDir, $RedistDir | 
 
 $BlenderZip = Join-Path $Temp "blender-$BlenderVersion-windows-x64.zip"
 $BlenderChecksum = Join-Path $Temp "blender-$BlenderVersion.sha256"
-$FfmpegZip = Join-Path $Temp "ffmpeg-9.1-essentials_build.zip"
+$FfmpegZip = Join-Path $Temp "ffmpeg-9.1-gpl-win64.zip"
 $VcRedist = Join-Path $RedistDir "vc_redist.x64.exe"
 Download-File $BlenderUrl $BlenderZip
 Invoke-WebRequest -Uri "https://download.blender.org/release/Blender4.5/blender-$BlenderVersion.sha256" -OutFile $BlenderChecksum
@@ -65,7 +65,7 @@ $FfmpegBuildConf = Get-Content (Join-Path $FfmpegDir "ffmpeg-buildconf.txt") -Ra
 if ($FfmpegBuildConf -notmatch "--enable-gpl" -or $FfmpegBuildConf -notmatch "libx264") { throw "The selected FFmpeg build must include GPL and libx264 support." }
 $FfmpegReadme = Get-ChildItem $FfmpegExtract -Filter "README.txt" -Recurse -File | Select-Object -First 1
 if ($FfmpegReadme) { Copy-Item $FfmpegReadme.FullName $FfmpegDir -Force }
-@("FFmpeg 9.1 source: https://github.com/FFmpeg/FFmpeg/commit/74e4393595","Gyan Windows GPLv3 build scripts: https://github.com/GyanD/codexffmpeg","libx264 source: https://code.videolan.org/videolan/x264","Archive SHA256: $FfmpegSha256") | Set-Content (Join-Path $FfmpegDir "ffmpeg-source.txt")
+@("FFmpeg 9.1 source: https://github.com/FFmpeg/FFmpeg/commit/74e4393595","FFmpeg-Builds Windows GPL release: https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-10-15-30","libx264 source: https://code.videolan.org/videolan/x264","Archive SHA256: $FfmpegSha256") | Set-Content (Join-Path $FfmpegDir "ffmpeg-source.txt")
 
 $LicenseDir = Join-Path $Assets "models/MODEL-LICENSES"
 New-Item -ItemType Directory -Force -Path $LicenseDir | Out-Null
