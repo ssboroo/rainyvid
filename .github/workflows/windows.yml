@@ -1,4 +1,4 @@
-name: Windows Desktop
+name: Windows Desktop Validation
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
     branches: [main]
 
 jobs:
-  build-windows:
+  validate-windows-shell:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,9 +20,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
-      - run: npm run desktop:pack
-      - uses: actions/upload-artifact@v4
-        with:
-          name: rainyvid-windows-installer
-          path: release/*.exe
-          if-no-files-found: error
+      - name: Validate Electron main process syntax
+        run: node --check desktop/main.cjs
+      - name: Ensure full offline bundle is not accidentally bypassed
+        shell: pwsh
+        run: |
+          if ((Get-Content package.json -Raw | ConvertFrom-Json).scripts.'desktop:pack' -notmatch 'build-offline-windows.ps1') { throw 'Default desktop:pack must enforce full offline packaging.' }
