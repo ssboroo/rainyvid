@@ -23,7 +23,6 @@ os.environ["TRANSFORMERS_OFFLINE"] = "0"
 from huggingface_hub import snapshot_download
 
 REPOS = [
-    "Bokhbat/mongolian-vits-tts",
     "btsee/oron-tts",
     "hexgrad/Kokoro-82M",
     "Systran/faster-whisper-small",
