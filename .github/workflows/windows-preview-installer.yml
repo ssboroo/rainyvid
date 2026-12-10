@@ -22,6 +22,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Validate top-level Node dependency tree
+        run: npm ls --depth=0
       - name: Build Next.js application
         run: npm run build
       - name: Package Windows preview installer
