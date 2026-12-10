@@ -27,9 +27,6 @@ function Invoke-Venv([string]$Python, [string[]]$Arguments) {
 
 Require-Path (Join-Path $Assets "blender/blender.exe") "portable Blender"
 Require-Path (Join-Path $Assets "ffmpeg/ffmpeg.exe") "FFmpeg"
-Require-Path (Join-Path $Assets "espeak-ng/espeak-ng.exe") "portable eSpeak NG"
-Require-Path (Join-Path $Assets "espeak-ng/libespeak-ng.dll") "eSpeak NG phonemizer library"
-Require-Path (Join-Path $Assets "espeak-ng/espeak-ng-data") "eSpeak NG language data"
 Require-Path (Join-Path $Assets "redistributables/vc_redist.x64.exe") "bundled Microsoft VC++ runtime"
 Require-Path (Join-Path $Assets "models/huggingface/hub") "Hugging Face hub model cache"
 Require-Path (Join-Path $Assets "models/MODEL-LICENSES/README.md") "model license and attribution inventory"
@@ -43,7 +40,7 @@ foreach ($model in $RequiredModels) {
   }
 }
 
-$RuntimeDirs = @("renderer", "speech", "blender", "ffmpeg", "espeak-ng", "redistributables", "models")
+$RuntimeDirs = @("renderer", "speech", "blender", "ffmpeg", "redistributables", "models")
 if (Test-Path $Runtime) { foreach ($dir in $RuntimeDirs) { $old = Join-Path $Runtime $dir; if (Test-Path $old) { Remove-Item $old -Recurse -Force } } }
 foreach ($dir in $RuntimeDirs) { New-Item -ItemType Directory -Force -Path (Join-Path $Runtime $dir) | Out-Null }
 
@@ -56,12 +53,11 @@ Copy-Item (Join-Path $Root "dist/renderer/RAINYVID-Renderer") (Join-Path $Runtim
 # Mongolian VITS, Kokoro and Whisper: isolated Python 3.11 runtime.
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "--upgrade", "pip")
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "--extra-index-url", "https://download.pytorch.org/whl/cpu", "-r", (Join-Path $Root "scripts/desktop-speech-requirements.txt"))
-Invoke-Venv $SpeechPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Speech", "--distpath", (Join-Path $Root "dist/speech"), "--workpath", (Join-Path $Root "build/speech"), "--specpath", (Join-Path $Root "build/spec/speech"), "--paths", (Join-Path $Root "inference/speech"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "torch", "--collect-all", "torchaudio", "--collect-all", "TTS", "--collect-all", "trainer", "--collect-all", "coqpit", "--collect-all", "kokoro", "--collect-all", "misaki", "--collect-all", "phonemizer", "--collect-all", "huggingface_hub", "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "soundfile", "--collect-all", "librosa", "--collect-all", "transformers", "--collect-all", "tokenizers", "--collect-all", "scipy", "--collect-all", "rapidfuzz", "--collect-all", "pydantic", "--collect-all", "multipart", (Join-Path $Root "inference/speech/desktop_entry.py"))
+Invoke-Venv $SpeechPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Speech", "--distpath", (Join-Path $Root "dist/speech"), "--workpath", (Join-Path $Root "build/speech"), "--specpath", (Join-Path $Root "build/spec/speech"), "--paths", (Join-Path $Root "inference/speech"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "torch", "--collect-all", "torchaudio", "--collect-all", "TTS", "--collect-all", "trainer", "--collect-all", "coqpit", "--collect-all", "kokoro", "--collect-all", "misaki", "--collect-all", "huggingface_hub", "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "soundfile", "--collect-all", "librosa", "--collect-all", "transformers", "--collect-all", "tokenizers", "--collect-all", "scipy", "--collect-all", "rapidfuzz", "--collect-all", "pydantic", "--collect-all", "multipart", (Join-Path $Root "inference/speech/desktop_entry.py"))
 Copy-Item (Join-Path $Root "dist/speech/RAINYVID-Speech") (Join-Path $Runtime "speech/RAINYVID-Speech") -Recurse -Force
 
 Copy-Item (Join-Path $Assets "blender/*") (Join-Path $Runtime "blender") -Recurse -Force
 Copy-Item (Join-Path $Assets "ffmpeg/*") (Join-Path $Runtime "ffmpeg") -Recurse -Force
-Copy-Item (Join-Path $Assets "espeak-ng/*") (Join-Path $Runtime "espeak-ng") -Recurse -Force
 Copy-Item (Join-Path $Assets "redistributables/*") (Join-Path $Runtime "redistributables") -Recurse -Force
 Copy-Item (Join-Path $Assets "models/*") (Join-Path $Runtime "models") -Recurse -Force
 
@@ -70,10 +66,7 @@ foreach ($required in @(
   (Join-Path $Runtime "speech/RAINYVID-Speech/RAINYVID-Speech.exe"),
   (Join-Path $Runtime "blender/blender.exe"),
   (Join-Path $Runtime "ffmpeg/ffmpeg.exe"),
-  (Join-Path $Runtime "espeak-ng/espeak-ng.exe"),
-  (Join-Path $Runtime "espeak-ng/libespeak-ng.dll"),
-  (Join-Path $Runtime "espeak-ng/espeak-ng-data"),
-  (Join-Path $Runtime "ffmpeg/ffprobe.exe"),
+    (Join-Path $Runtime "ffmpeg/ffprobe.exe"),
   (Join-Path $Runtime "redistributables/vc_redist.x64.exe"),
   (Join-Path $Runtime "models/MODEL-LICENSES/README.md"),
   (Join-Path $Runtime "models/MODEL-LICENSES/MODEL-VERSIONS.txt")
@@ -82,7 +75,7 @@ foreach ($required in @(
 Require-Path (Join-Path $Runtime "models/MODEL-LICENSES/MODEL-VERSIONS.txt") "packaged model revision manifest"
 
 # Free duplicated model and Python build data before NSIS compression.
-foreach ($dir in @("blender", "ffmpeg", "espeak-ng", "redistributables", "models")) {
+foreach ($dir in @("blender", "ffmpeg", "redistributables", "models")) {
   $staged = Join-Path $Assets $dir
   if (Test-Path $staged) { Remove-Item $staged -Recurse -Force }
 }
