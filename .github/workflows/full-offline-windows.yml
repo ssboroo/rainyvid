@@ -6,6 +6,10 @@ on:
     branches:
       - feat/rainyvid-engine-integrations
 
+concurrency:
+  group: rainyvid-full-offline-windows
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
