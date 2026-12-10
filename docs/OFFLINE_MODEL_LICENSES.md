@@ -25,6 +25,8 @@ Coqui XTTS-v2 and SWivid F5-TTS base weights are excluded because their model li
 - faster-whisper: MIT; https://github.com/SYSTRAN/faster-whisper
 - PyTorch: BSD-style license; https://github.com/pytorch/pytorch
 - Blender portable distribution: GPL-3.0-or-later; https://www.blender.org/about/license/
+- eSpeak NG 1.52.0 (Kokoro phonemizer): GPL-3.0; https://github.com/espeak-ng/espeak-ng/tree/1.52.0 (the preparation script copies its COPYING text into the installer).
+- Microsoft Visual C++ Redistributable: Microsoft redistribution terms apply; https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
 - FFmpeg Windows essentials build: license depends on exact build configuration. RAINYVID uses libx264, so the selected FFmpeg binary must include GPL-enabled configuration. The release preparation script records ffmpeg -version, -L and -buildconf. Distribute the exact corresponding FFmpeg source and third-party notices required by that configuration; https://ffmpeg.org/legal.html and https://www.gyan.dev/ffmpeg/builds/
 
 ## Application distribution
