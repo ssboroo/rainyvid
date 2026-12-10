@@ -30,3 +30,48 @@ jobs:
         shell: pwsh
         run: |
           if ((Get-Content package.json -Raw | ConvertFrom-Json).scripts.'desktop:pack' -notmatch 'build-offline-windows.ps1') { throw 'Default desktop:pack must enforce full offline packaging.' }
+  build-full-offline-installer:
+    needs: validate-windows-shell
+    runs-on: windows-latest
+    timeout-minutes: 240
+    concurrency:
+      group: rainyvid-full-offline-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify build tools
+        run: |
+          node --version
+          python --version
+          pwsh --version
+      - name: Install application dependencies
+        run: npm install
+      - name: Stage Blender, FFmpeg, eSpeak, model weights and license notices
+        shell: pwsh
+        run: ./scripts/prepare-offline-windows.ps1
+      - name: Build complete offline Windows installer
+        shell: pwsh
+        run: npm run desktop:pack:offline
+      - name: Install and smoke test offline runtime
+        shell: pwsh
+        run: ./scripts/smoke-offline-windows.ps1
+      - name: Upload complete offline installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAINYVID-Windows-Full-Offline
+          path: |
+            release/*.exe
+            release/*.blockmap
+            offline-runtime/models/MODEL-LICENSES/**
+            offline-runtime/ffmpeg/ffmpeg-buildconf.txt
+            offline-runtime/ffmpeg/ffmpeg-source.txt
+            offline-runtime/blender/blender-source.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
