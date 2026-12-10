@@ -32,7 +32,7 @@ Require-Path (Join-Path $Assets "ffmpeg/ffmpeg.exe") "FFmpeg"
 Require-Path (Join-Path $Assets "models/huggingface/hub") "Hugging Face hub model cache"
 Require-Path (Join-Path $Assets "models/MODEL-LICENSES/README.md") "model license and attribution inventory"
 
-$RequiredModels = @("Bokhbat", "btsee", "hexgrad", "Systran")
+$RequiredModels = @("btsee", "hexgrad", "Systran", "charactr")
 $CacheFiles = Get-ChildItem (Join-Path $Assets "models/huggingface/hub") -Recurse -File -ErrorAction SilentlyContinue
 foreach ($model in $RequiredModels) {
   if (-not ($CacheFiles | Where-Object { $_.FullName -match [regex]::Escape($model) })) {
@@ -50,10 +50,10 @@ Invoke-Venv $RendererPy @("-m", "pip", "install", "-r", (Join-Path $Root "script
 Invoke-Venv $RendererPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Renderer", "--distpath", (Join-Path $Root "dist/renderer"), "--workpath", (Join-Path $Root "build/renderer"), "--specpath", (Join-Path $Root "build/spec/renderer"), "--paths", (Join-Path $Root "inference/code-renderer"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "PIL", "--collect-all", "numpy", (Join-Path $Root "inference/code-renderer/desktop_entry.py"))
 Copy-Item (Join-Path $Root "dist/renderer/RAINYVID-Renderer") (Join-Path $Runtime "renderer/RAINYVID-Renderer") -Recurse -Force
 
-# Coqui XTTS/VITS, Kokoro and Whisper: Python 3.10.
+# Kokoro and Whisper: isolated Python 3.11 runtime.
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "--upgrade", "pip")
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "-r", (Join-Path $Root "scripts/desktop-speech-requirements.txt"))
-Invoke-Venv $SpeechPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Speech", "--distpath", (Join-Path $Root "dist/speech"), "--workpath", (Join-Path $Root "build/speech"), "--specpath", (Join-Path $Root "build/spec/speech"), "--paths", (Join-Path $Root "inference/speech"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "torch", "--collect-all", "TTS", "--collect-all", "kokoro", "--collect-all", "huggingface_hub", "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "soundfile", "--collect-all", "librosa", "--collect-all", "transformers", (Join-Path $Root "inference/speech/desktop_entry.py"))
+Invoke-Venv $SpeechPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Speech", "--distpath", (Join-Path $Root "dist/speech"), "--workpath", (Join-Path $Root "build/speech"), "--specpath", (Join-Path $Root "build/spec/speech"), "--paths", (Join-Path $Root "inference/speech"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "torch", "--collect-all", "kokoro", "--collect-all", "huggingface_hub", "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "soundfile", "--collect-all", "librosa", "--collect-all", "transformers", (Join-Path $Root "inference/speech/desktop_entry.py"))
 Copy-Item (Join-Path $Root "dist/speech/RAINYVID-Speech") (Join-Path $Runtime "speech/RAINYVID-Speech") -Recurse -Force
 
 # OronTTS + F5-TTS: Python 3.12+, separate process and package environment.
