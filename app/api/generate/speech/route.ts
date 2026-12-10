@@ -6,7 +6,7 @@ const schema = z.object({
   text: z.string().trim().min(1).max(12000),
   language: z.string().trim().min(2).max(48),
   voice: z.string().trim().max(100).optional(),
-  format: z.enum(["mp3", "wav", "ogg"]).optional()
+  format: z.enum(["mp3", "wav", "ogg"]).optional(),\n  voice_profile_id: z.string().regex(/^[a-f0-9]{32}$/i).optional()
 });
 
 export async function POST(request: NextRequest) {
