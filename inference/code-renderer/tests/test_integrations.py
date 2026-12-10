@@ -3,7 +3,7 @@ import unittest
 from hyperframes import _dimensions, build_composition
 from pipeline import describe_pipeline
 from timeline import TimelineProject
-from engine_policy import select_engine
+from engine_policy import select_engine, profile_settings
 
 
 class HyperFramesAdapterTests(unittest.TestCase):
@@ -40,6 +40,12 @@ class AdaptiveEnginePolicyTests(unittest.TestCase):
         self.assertIn(result["profile"], {"eco", "balanced", "quality"})
         self.assertGreaterEqual(result["workers"], 1)
         self.assertFalse(result["gpu_required"])
+
+    def test_profiles_change_real_render_quality_settings(self):
+        self.assertLess(profile_settings("eco")["samples"], profile_settings("balanced")["samples"])
+        self.assertLess(profile_settings("balanced")["samples"], profile_settings("quality")["samples"])
+        self.assertEqual(profile_settings("eco")["ffmpeg_preset"], "ultrafast")
+        self.assertEqual(profile_settings("quality")["crf"], 18)
 
     def test_explicit_backend_is_respected(self):
         result = select_engine({"project_type": "lyrics"}, "pillow")
