@@ -19,8 +19,6 @@ router = APIRouter()
 VOICE_DIR = Path(os.getenv("VOICE_PROFILE_DIR", "/data/voices"))
 VOICE_DIR.mkdir(parents=True, exist_ok=True)
 PROFILE_FILE = VOICE_DIR / "profiles.json"
-XTTS_LANGUAGES = ["en", "es", "fr", "de", "it", "pt", "pl", "tr", "ru", "nl", "cs", "ar", "zh-cn", "ja", "hu", "ko", "hi"]
-XTTS_ENGINE = None
 
 
 def _profiles():
@@ -41,14 +39,6 @@ def _save_profiles(items):
 
 def get_voice_profile(profile_id: str):
     return next((p for p in _profiles() if p["id"] == profile_id), None)
-
-
-def get_xtts():
-    global XTTS_ENGINE
-    if XTTS_ENGINE is None:
-        from TTS.api import TTS
-        XTTS_ENGINE = TTS("tts_models/multilingual/multi-dataset/xtts_v2", gpu=False)
-    return XTTS_ENGINE
 
 
 def synthesize_oron(text: str, output: Path, voice: str = "male", reference_audio: str | None = None, reference_text: str | None = None):
@@ -86,7 +76,7 @@ def list_voices():
             "kokoro": {"label": "Олон хэл", "engine": "Kokoro", "cloning": False, "languages": ["en", "en-us", "en-gb", "es", "fr", "hi", "it", "pt", "ja", "zh"]}
         },
         "mongolian_clone_engine": {"id": "oron-tts", "voices": ["male", "female", "custom-reference"], "language": "mn", "license": "CC-BY-4.0", "status": "optional-local-cpu"},
-        "clone_engine": {"id": "xtts-v2", "languages": XTTS_LANGUAGES, "status": "optional-local", "license": "Coqui Public Model License; review terms before commercial redistribution"},
+        "clone_engine": {"id": "oron-tts", "languages": ["mn"], "status": "local-cpu", "license": "CC-BY-4.0"},
         "profiles": [{k: p[k] for k in ("id", "name", "language", "engine", "created_at")} for p in _profiles()]
     }
 
@@ -103,8 +93,8 @@ async def create_voice_profile(
         raise HTTPException(400, "Explicit speaker consent is required")
     if not name.strip() or len(name) > 64:
         raise HTTPException(400, "Voice profile name must be 1–64 characters")
-    if language not in XTTS_LANGUAGES and language != "mn":
-        raise HTTPException(400, "Unsupported voice-cloning language")
+    if language != "mn":
+        raise HTTPException(400, "RAINYVID local voice cloning is currently supported for Mongolian only (OronTTS). Use Kokoro preset voices for other languages.")
     if language == "mn" and (not reference_text.strip() or len(reference_text) > 2000):
         raise HTTPException(400, "Монгол voice clone-д sample бичлэгийн яг текст шаардлагатай")
     suffix = Path(audio.filename or "reference.wav").suffix.lower()
@@ -131,7 +121,7 @@ async def create_voice_profile(
         info = sf.info(str(destination))
         if info.duration < 3 or info.duration > 30:
             raise HTTPException(400, "Use a clean 3–30 second voice sample")
-        profile = {"id": profile_id, "name": name.strip(), "language": language, "engine": "oron-tts" if language == "mn" else "xtts-v2", "reference_text": reference_text.strip() if language == "mn" else "", "audio_file": destination.name, "created_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()}
+        profile = {"id": profile_id, "name": name.strip(), "language": language, "engine": "oron-tts", "reference_text": reference_text.strip() if language == "mn" else "", "audio_file": destination.name, "created_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()}
         items = _profiles()
         items.append(profile)
         _save_profiles(items)
@@ -168,9 +158,6 @@ def synthesize_cloned(text: str, language: str, profile_id: str, output: Path):
     try:
         if profile["engine"] == "oron-tts" and language == "mn":
             return synthesize_oron(text, output, reference_audio=str(reference), reference_text=profile.get("reference_text"))
-        if profile["engine"] == "xtts-v2" and language in XTTS_LANGUAGES:
-            get_xtts().tts_to_file(text=text, speaker_wav=str(reference), language=language, file_path=str(output))
-            return 24000
         raise HTTPException(400, "Voice profile engine does not support this language")
     except HTTPException:
         raise
