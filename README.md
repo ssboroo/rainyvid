@@ -27,13 +27,13 @@ Copy `.env.example` to `.env.local`. The web app connects to the local CPU rende
 
 ## Windows desktop — full offline target
 
-The intended end-user experience is one NSIS installer. The release build keeps Python runtimes isolated: renderer 3.11, Coqui/Kokoro/Whisper 3.10, and OronTTS 3.12+. It must bundle Electron/Chromium, the Next.js UI, PyInstaller-packaged CPU renderer and speech workers, portable Blender, FFmpeg, Mongolian VITS, OronTTS, Kokoro and faster-whisper model caches (XTTS-v2 is intentionally excluded because its model license is non-commercial). End users must not install Python, Node.js, Docker, Blender or FFmpeg, configure API keys, or download models after setup.
+The intended end-user experience is one NSIS installer. The release build keeps Python runtimes isolated: isolated Python 3.11 environments for renderer and Coqui/Kokoro/Whisper, and an isolated Python 3.12+ environment for OronTTS. It must bundle Electron/Chromium, the Next.js UI, PyInstaller-packaged CPU renderer and speech workers, portable Blender, FFmpeg, Mongolian VITS, OronTTS, Kokoro and faster-whisper model caches (XTTS-v2 is intentionally excluded because its model license is non-commercial). End users must not install Python, Node.js, Docker, Blender or FFmpeg, configure API keys, or download models after setup.
 
 Build on a connected Windows build machine after staging the portable binaries and model caches described in [offline-assets](offline-assets/README.md):
 
 ```powershell
-py -3.10 -m pip install -r scripts/offline-assets-requirements.txt
-py -3.10 scripts/fetch-offline-models.py
+py -3.11 -m pip install -r scripts/offline-assets-requirements.txt
+py -3.11 scripts/fetch-offline-models.py
 npm run desktop:pack:offline
 ```
 
