@@ -37,3 +37,13 @@ button, input, textarea, select { font: inherit; }
 
 
 .rv-readonly-engine{min-height:48px;display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid #3c4b62;border-radius:8px;background:#111b29;color:#b8b1ff}.rv-readonly-engine>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:2px}.rv-readonly-engine b{font-size:10px;color:#e1e7f0}.rv-readonly-engine small{font-size:8px;color:#8d9bb0}.rv-engine-pill{font-size:7px;letter-spacing:.12em;border:1px solid #4b987c;color:#8ee0b8;border-radius:4px;padding:3px 5px}.rv-upload-label{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid #655ec1;border-radius:7px;background:#37345f;color:#e1dcff;font-size:9px;font-weight:700;cursor:pointer}.rv-upload-label input{display:none}.rv-alignment-result{display:flex;flex-direction:column;gap:5px;border:1px solid #3b4b62;border-radius:8px;background:#111a27;padding:10px}.rv-alignment-result b{font-size:10px;color:#b9f0d5}.rv-alignment-result span{font-size:9px;color:#e2c78f}.rv-alignment-result small{font-size:9px;color:#aebbd0;border-top:1px solid #27364a;padding-top:4px}
+
+
+/* Bundled typography: Mongolian Cyrillic + traditional Mongolian script */
+:root{--font-ui:"Manrope","Noto Sans",system-ui,sans-serif;--font-mn:"Noto Sans","Noto Sans Mongolian",system-ui,sans-serif;--font-editorial:"Noto Serif","Noto Sans Mongolian",serif}
+html,body{font-family:var(--font-mn)}
+button,input,select,textarea{font-family:var(--font-ui)}
+.rv-app,.rv-app input,.rv-app textarea,.rv-app select{font-family:var(--font-ui)}
+.rv-app [lang="mn"],.rv-app .rv-mongolian-text{font-family:var(--font-mn)}
+.rv-canvas-caption b,.rv-editorial-title{font-family:var(--font-editorial)}
+.rv-app :lang(mn-Mong){font-family:"Noto Sans Mongolian",serif;writing-mode:vertical-lr;text-orientation:mixed}
