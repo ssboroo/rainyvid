@@ -25,7 +25,7 @@ jobs:
       - name: Build Next.js application
         run: npm run build
       - name: Package Windows preview installer
-        run: npm run desktop:pack:preview -- --publish never
+        run: npm run desktop:pack:preview
       - name: Upload preview installer
         uses: actions/upload-artifact@v4
         with:
