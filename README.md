@@ -40,7 +40,7 @@ The offline packaging script fails closed when a required binary/model cache or 
 
 ## Open-source integration engines
 
-See [the integration architecture](docs/OPEN_SOURCE_INTEGRATIONS.md) for HyperFrames motion-graphics rendering, Phrasync-compatible lyric timing, Reelwright-style story production, OpenChatCut-inspired audio timelines, and local FFmpeg mastering. These adapters are opt-in; HyperFrames requires Node.js 22.19+ and FFmpeg.
+See [the integration architecture](docs/OPEN_SOURCE_INTEGRATIONS.md) for HyperFrames motion-graphics rendering, Phrasync-compatible lyric timing, Reelwright-style story production, OpenChatCut-inspired audio timelines, and local FFmpeg mastering. See the [next-generation engine roadmap](docs/NEXT_GENERATION_ENGINE_ROADMAP.md) for the low-resource architecture, optional AI shot lab, resource profiles, licensing gates and benchmark acceptance criteria. These adapters are opt-in; HyperFrames requires Node.js 22.19+ and FFmpeg.
 
 ## Current implementation
 
