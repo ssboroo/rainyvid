@@ -75,6 +75,7 @@ async function createWindow() {
     server = spawn(process.execPath, [serverPath], { cwd, env, stdio: "ignore", windowsHide: true });
     await Promise.all([waitForServer(PORT), ...(packaged ? [waitForServer(8101), waitForServer(8102)] : [])]);
     windowRef = new BrowserWindow({
+      show: process.env.RAINYVID_SMOKE_TEST !== "1",
       width: 1600, height: 1000, minWidth: 1100, minHeight: 720, backgroundColor: "#090b0e",
       autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
     });
