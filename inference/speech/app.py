@@ -22,7 +22,7 @@ mongolian_speaker = None
 KOKORO_LANGS = {
     "en": ("a", "af_heart"), "en-us": ("a", "af_heart"), "en-gb": ("b", "bf_emma"),
     "es": ("e", "ef_dora"), "fr": ("f", "ff_siwis"), "hi": ("h", "hf_alpha"),
-    "it": ("i", "if_sara"), "pt": ("p", "pf_dora"), "ja": ("j", "jf_alpha"), "zh": ("z", "zf_xiaobei")
+    "it": ("i", "if_sara"), "pt": ("p", "pf_dora"), "ja": ("j", "jf_alpha"), "zh": ("z", "zf_xiaobei"), "zh-cn": ("z", "zf_xiaobei")
 }
 
 class SpeechRequest(BaseModel):
