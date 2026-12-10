@@ -53,6 +53,7 @@ Copy-Item (Join-Path $Root "dist/renderer/RAINYVID-Renderer") (Join-Path $Runtim
 # Mongolian VITS, Kokoro and Whisper: isolated Python 3.11 runtime.
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "--upgrade", "pip")
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "--extra-index-url", "https://download.pytorch.org/whl/cpu", "-r", (Join-Path $Root "scripts/desktop-speech-requirements.txt"))
+Invoke-Venv $SpeechPy @("-m", "pip", "install", "--no-deps", "kokoro==0.9.4")
 Invoke-Venv $SpeechPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Speech", "--distpath", (Join-Path $Root "dist/speech"), "--workpath", (Join-Path $Root "build/speech"), "--specpath", (Join-Path $Root "build/spec/speech"), "--paths", (Join-Path $Root "inference/speech"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "torch", "--collect-all", "torchaudio", "--collect-all", "TTS", "--collect-all", "trainer", "--collect-all", "coqpit", "--collect-all", "kokoro", "--collect-all", "misaki", "--collect-all", "huggingface_hub", "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "soundfile", "--collect-all", "librosa", "--collect-all", "transformers", "--collect-all", "tokenizers", "--collect-all", "scipy", "--collect-all", "rapidfuzz", "--collect-all", "pydantic", "--collect-all", "multipart", (Join-Path $Root "inference/speech/desktop_entry.py"))
 Copy-Item (Join-Path $Root "dist/speech/RAINYVID-Speech") (Join-Path $Runtime "speech/RAINYVID-Speech") -Recurse -Force
 
