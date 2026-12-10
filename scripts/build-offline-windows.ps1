@@ -41,7 +41,7 @@ if ($LASTEXITCODE -ne 0) { throw "Renderer PyInstaller build failed." }
 Copy-Item (Join-Path $Root "dist/RAINYVID-Renderer") (Join-Path $Runtime "renderer/RAINYVID-Renderer") -Recurse -Force
 
 & $Python -m pip install -r (Join-Path $Root "scripts/desktop-speech-requirements.txt")
-& $Python -m PyInstaller --noconfirm --clean --onedir --name RAINYVID-Speech --paths (Join-Path $Root "inference/speech") --collect-all uvicorn --collect-all fastapi --collect-all torch --collect-all TTS --collect-all kokoro --collect-all f5_tts --collect-all faster_whisper --collect-all ctranslate2 --collect-all soundfile --collect-all librosa --collect-all transformers (Join-Path $Root "inference/speech/desktop_entry.py")
+& $Python -m PyInstaller --noconfirm --clean --onedir --name RAINYVID-Speech --paths (Join-Path $Root "inference/speech") --collect-all uvicorn --collect-all fastapi --collect-all torch --collect-all TTS --collect-all kokoro --collect-all f5_tts --collect-all oron_tts --collect-all huggingface_hub --collect-all faster_whisper --collect-all ctranslate2 --collect-all soundfile --collect-all librosa --collect-all transformers (Join-Path $Root "inference/speech/desktop_entry.py")
 if ($LASTEXITCODE -ne 0) { throw "Speech/voice PyInstaller build failed." }
 Copy-Item (Join-Path $Root "dist/RAINYVID-Speech") (Join-Path $Runtime "speech/RAINYVID-Speech") -Recurse -Force
 
