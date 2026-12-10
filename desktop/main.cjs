@@ -47,7 +47,7 @@ function startOfflineEngines() {
   }
   const common = { PATH: path.join(runtimeRoot, "ffmpeg") + path.delimiter + process.env.PATH, HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1", HF_HOME: path.join(models, "huggingface"), TTS_HOME: path.join(models, "tts"), XDG_CACHE_HOME: path.join(models, "cache"), FFMPEG_BINARY: ffmpeg };
   spawnWorker(renderer, [], { ...common, VIDEO_OUTPUT_DIR: path.join(app.getPath("videos"), "RAINYVID"), VIDEO_RENDER_BACKEND: "blender", BLENDER_BIN: blender, RENDER_THREADS: String(Math.max(2, Math.min(8, require("node:os").cpus().length - 1))), BLENDER_SAMPLES: "16", HOST: "127.0.0.1", PORT: "8101" }, "CPU video renderer");
-  spawnWorker(speech, [], { ...common, AUDIO_OUTPUT_DIR: path.join(app.getPath("userData"), "audio"), VOICE_PROFILE_DIR: path.join(app.getPath("userData"), "voices"), HOST: "127.0.0.1", PORT: "8102" }, "Local Mongolian VITS and multilingual Kokoro speech engine");
+  spawnWorker(speech, [], { ...common, AUDIO_OUTPUT_DIR: path.join(app.getPath("userData"), "audio"), HOST: "127.0.0.1", PORT: "8102" }, "Local Mongolian VITS and multilingual Kokoro speech engine");
 }
 
 function stopProcess(child) {
