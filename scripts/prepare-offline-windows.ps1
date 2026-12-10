@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $Assets = Join-Path $Root "offline-assets"
 $Temp = Join-Path $env:TEMP "rainyvid-offline-assets"
-$BlenderVersion = "4.5.15"
+$BlenderVersion = "4.5.17"
 $BlenderUrl = "https://download.blender.org/release/Blender4.5/blender-$BlenderVersion-windows-x64.zip"
 $FfmpegUrl = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip"
 $FfmpegSha256 = "B9BBBB3ACECE000CBEEC994F856649354E52C773807841E78908374B24D658FD"
@@ -24,10 +24,17 @@ $EspeakDir = Join-Path $Assets "espeak-ng"
 $RedistDir = Join-Path $Assets "redistributables"
 New-Item -ItemType Directory -Force -Path $BlenderDir, $FfmpegDir, $EspeakDir, $RedistDir | Out-Null
 $BlenderZip = Join-Path $Temp "blender-$BlenderVersion-windows-x64.zip"
+$BlenderChecksum = Join-Path $Temp "blender-$BlenderVersion.sha256"
 $FfmpegZip = Join-Path $Temp "ffmpeg-9.1-essentials_build.zip"
 $EspeakMsi = Join-Path $Temp "espeak-ng-1.52.0-x64.msi"
 $VcRedist = Join-Path $RedistDir "vc_redist.x64.exe"
 Download-File $BlenderUrl $BlenderZip
+Invoke-WebRequest -Uri "https://download.blender.org/release/Blender4.5/blender-$BlenderVersion.sha256" -OutFile $BlenderChecksum
+$BlenderHashLine = Get-Content $BlenderChecksum | Where-Object { $_ -match [regex]::Escape((Split-Path $BlenderZip -Leaf)) } | Select-Object -First 1
+if (-not $BlenderHashLine) { throw "Blender SHA256 manifest does not contain the downloaded Windows archive." }
+$ExpectedBlenderHash = ($BlenderHashLine -split "\s+")[0].Trim("*")
+$ActualBlenderHash = (Get-FileHash $BlenderZip -Algorithm SHA256).Hash
+if ($ActualBlenderHash -ne $ExpectedBlenderHash) { throw "Blender $BlenderVersion archive checksum mismatch." }
 Download-File $FfmpegUrl $FfmpegZip
 $DownloadedFfmpegHash = (Get-FileHash $FfmpegZip -Algorithm SHA256).Hash
 if ($DownloadedFfmpegHash -ne $FfmpegSha256) { throw "FFmpeg 9.1 archive checksum mismatch." }
