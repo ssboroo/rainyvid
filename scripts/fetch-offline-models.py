@@ -13,8 +13,8 @@ CACHE = MODEL_ROOT / "huggingface"
 HF_HUB_CACHE = CACHE / "hub"
 HF_HUB_CACHE.mkdir(parents=True, exist_ok=True)
 
-# Set all cache variables BEFORE importing huggingface_hub or TTS. Both
-# libraries read cache configuration during import/initialization.
+# Set cache variables BEFORE importing huggingface_hub, which reads cache
+# configuration during import/initialization.
 os.environ["HF_HOME"] = str(CACHE)
 os.environ["HF_HUB_CACHE"] = str(HF_HUB_CACHE)
 os.environ["HF_HUB_OFFLINE"] = "0"
