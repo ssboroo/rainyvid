@@ -27,7 +27,7 @@ Coqui XTTS-v2 and SWivid F5-TTS base weights are excluded because their model li
 - Blender portable distribution: GPL-3.0-or-later; https://www.blender.org/about/license/
 - eSpeak NG 1.52.0 (Kokoro phonemizer): GPL-3.0; https://github.com/espeak-ng/espeak-ng/tree/1.52.0 (the preparation script copies its COPYING text into the installer).
 - Microsoft Visual C++ Redistributable: Microsoft redistribution terms apply; https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files
-- FFmpeg Windows essentials build: license depends on exact build configuration. RAINYVID uses libx264, so the selected FFmpeg binary must include GPL-enabled configuration. The release preparation script records ffmpeg -version, -L and -buildconf. Distribute the exact corresponding FFmpeg source and third-party notices required by that configuration; https://ffmpeg.org/legal.html and https://www.gyan.dev/ffmpeg/builds/
+- FFmpeg 9.1 Windows essentials build: GPL-3.0 because it includes libx264. The release preparation script verifies the archive SHA-256, records ffmpeg -version, -L and -buildconf, and includes the FFmpeg GPL text. Corresponding source references: https://github.com/FFmpeg/FFmpeg/commit/74e4393595, https://github.com/GyanD/codexffmpeg and https://code.videolan.org/videolan/x264. Review the exact third-party library versions in the bundled README.txt and provide corresponding source as required; https://ffmpeg.org/legal.html and https://www.gyan.dev/ffmpeg/builds/
 
 ## Application distribution
 
