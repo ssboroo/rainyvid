@@ -27,6 +27,7 @@ Require-Path (Join-Path $Assets "blender/blender.exe") "portable Blender"
 Require-Path (Join-Path $Assets "ffmpeg/ffmpeg.exe") "FFmpeg"
 Require-Path (Join-Path $Assets "espeak-ng/espeak-ng.exe") "portable eSpeak NG"
 Require-Path (Join-Path $Assets "espeak-ng/libespeak-ng.dll") "eSpeak NG phonemizer library"
+Require-Path (Join-Path $Assets "espeak-ng/espeak-ng-data") "eSpeak NG language data"
 Require-Path (Join-Path $Assets "redistributables/vc_redist.x64.exe") "bundled Microsoft VC++ runtime"
 Require-Path (Join-Path $Assets "models/huggingface/hub") "Hugging Face hub model cache"
 Require-Path (Join-Path $Assets "models/MODEL-LICENSES/README.md") "model license and attribution inventory"
@@ -52,7 +53,7 @@ Copy-Item (Join-Path $Root "dist/renderer/RAINYVID-Renderer") (Join-Path $Runtim
 # Mongolian VITS, Kokoro and Whisper: isolated Python 3.11 runtime.
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "--upgrade", "pip")
 Invoke-Venv $SpeechPy @("-m", "pip", "install", "--extra-index-url", "https://download.pytorch.org/whl/cpu", "-r", (Join-Path $Root "scripts/desktop-speech-requirements.txt"))
-Invoke-Venv $SpeechPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Speech", "--distpath", (Join-Path $Root "dist/speech"), "--workpath", (Join-Path $Root "build/speech"), "--specpath", (Join-Path $Root "build/spec/speech"), "--paths", (Join-Path $Root "inference/speech"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "torch", "--collect-all", "TTS", "--collect-all", "kokoro", "--collect-all", "huggingface_hub", "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "soundfile", "--collect-all", "librosa", "--collect-all", "transformers", (Join-Path $Root "inference/speech/desktop_entry.py"))
+Invoke-Venv $SpeechPy @("-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--name", "RAINYVID-Speech", "--distpath", (Join-Path $Root "dist/speech"), "--workpath", (Join-Path $Root "build/speech"), "--specpath", (Join-Path $Root "build/spec/speech"), "--paths", (Join-Path $Root "inference/speech"), "--collect-all", "uvicorn", "--collect-all", "fastapi", "--collect-all", "torch", "--collect-all", "TTS", "--collect-all", "kokoro", "--collect-all", "misaki", "--collect-all", "phonemizer", "--collect-all", "huggingface_hub", "--collect-all", "faster_whisper", "--collect-all", "ctranslate2", "--collect-all", "soundfile", "--collect-all", "librosa", "--collect-all", "transformers", (Join-Path $Root "inference/speech/desktop_entry.py"))
 Copy-Item (Join-Path $Root "dist/speech/RAINYVID-Speech") (Join-Path $Runtime "speech/RAINYVID-Speech") -Recurse -Force
 
 Copy-Item (Join-Path $Assets "blender/*") (Join-Path $Runtime "blender") -Recurse -Force
