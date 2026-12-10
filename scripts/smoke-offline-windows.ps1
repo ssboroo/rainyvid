@@ -19,6 +19,9 @@ $Espeak = Join-Path $Runtime "espeak-ng/espeak-ng.exe"
 $EspeakLib = Join-Path $Runtime "espeak-ng/libespeak-ng.dll"
 $VcRedist = Join-Path $Runtime "redistributables/vc_redist.x64.exe"
 foreach ($file in @($RendererExe,$SpeechExe,$Blender,$Ffmpeg,$Ffprobe,$Espeak,$EspeakLib,$VcRedist,(Join-Path $Runtime "espeak-ng/espeak-ng-data"),(Join-Path $Runtime "models/MODEL-LICENSES/README.md"))) { if (-not (Test-Path $file)) { throw "Installed offline asset missing: $file" } }
+foreach ($modelCache in @("models--Bokhbat--mongolian-vits-tts","models--hexgrad--Kokoro-82M","models--Systran--faster-whisper-small")) {
+  if (-not (Test-Path (Join-Path $Runtime ("models/huggingface/hub/" + $modelCache)))) { throw "Offline model cache missing: $modelCache" }
+}
 
 & $Blender --background --factory-startup --version | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Portable Blender failed its startup check." }
@@ -96,6 +99,12 @@ try {
   $KokoroFile = Join-Path $Smoke "kokoro-tts.wav"
   Invoke-WebRequest -Uri ("http://127.0.0.1:8102/v1/audio/" + $kokoro.job_id) -OutFile $KokoroFile -TimeoutSec 60
   if ((Get-Item $KokoroFile).Length -lt 2048) { throw "Kokoro offline synthesis failed." }
+  Stop-Process -Id $Speech.Id -Force
+  Start-Sleep -Seconds 2
+  $Speech = Start-Process -FilePath $SpeechExe -PassThru -WindowStyle Hidden
+  Wait-LocalPort 8102
+  $alignment = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/lyrics/align" -Method Post -Form @{ audio=(Get-Item $KokoroFile); lyrics="RAINYVID offline speech engine test."; language="en"; model="small" } -TimeoutSec 300
+  if (-not $alignment.ok -or $alignment.model -ne "small") { throw "faster-whisper small offline alignment smoke test failed." }
   Write-Host "Installed offline smoke passed: Blender CPU, FFmpeg/libx264, eSpeak NG, renderer health, Mongolian VITS and Kokoro WAV synthesis." -ForegroundColor Green
 } finally {
   if ($Renderer -and -not $Renderer.HasExited) { Stop-Process -Id $Renderer.Id -Force }
