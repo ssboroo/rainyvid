@@ -68,7 +68,6 @@ def synthesize(request: SpeechRequest):
     output = OUTPUT_DIR / f"{job_id}.wav"
     try:
         if language in {"mn", "mongolian"}:
-        elif language in {"mn", "mongolian"}:
             synth = get_mongolian()
             speaker_index = 0
             if request.voice and request.voice.startswith("speaker_"):
