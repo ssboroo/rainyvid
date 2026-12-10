@@ -5,6 +5,9 @@ $Temp = Join-Path $env:TEMP "rainyvid-offline-assets"
 $BlenderVersion = "4.5.15"
 $BlenderUrl = "https://download.blender.org/release/Blender4.5/blender-$BlenderVersion-windows-x64.zip"
 $FfmpegUrl = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
+$EspeakUrl = "https://github.com/espeak-ng/espeak-ng/releases/download/1.52.0/espeak-ng.msi"
+$EspeakSha256 = "7F673C709EA5DD579D3B5EBB98688CC575328A6AB7438D2BC405B88CEDAEAFB"
+$VcRedistUrl = "https://aka.ms/vs/17/release/vc_redist.x64.exe"
 
 function Download-File([string]$Url, [string]$Path) {
   Write-Host "Downloading $Url"
@@ -16,26 +19,44 @@ function Require-File([string]$Path) { if (-not (Test-Path $Path)) { throw "Expe
 New-Item -ItemType Directory -Force -Path $Assets, $Temp | Out-Null
 $BlenderDir = Join-Path $Assets "blender"
 $FfmpegDir = Join-Path $Assets "ffmpeg"
-New-Item -ItemType Directory -Force -Path $BlenderDir, $FfmpegDir | Out-Null
+$EspeakDir = Join-Path $Assets "espeak-ng"
+$RedistDir = Join-Path $Assets "redistributables"
+New-Item -ItemType Directory -Force -Path $BlenderDir, $FfmpegDir, $EspeakDir, $RedistDir | Out-Null
 $BlenderZip = Join-Path $Temp "blender-$BlenderVersion-windows-x64.zip"
 $FfmpegZip = Join-Path $Temp "ffmpeg-release-essentials.zip"
+$EspeakMsi = Join-Path $Temp "espeak-ng-1.52.0-x64.msi"
+$VcRedist = Join-Path $RedistDir "vc_redist.x64.exe"
 Download-File $BlenderUrl $BlenderZip
 Download-File $FfmpegUrl $FfmpegZip
+Download-File $EspeakUrl $EspeakMsi
+$EspeakHash = (Get-FileHash $EspeakMsi -Algorithm SHA256).Hash
+if ($EspeakHash -ne $EspeakSha256) { throw "eSpeak NG MSI checksum mismatch." }
+Download-File $VcRedistUrl $VcRedist
 
 $BlenderExtract = Join-Path $Temp "blender"
 $FfmpegExtract = Join-Path $Temp "ffmpeg"
+$EspeakExtract = Join-Path $Temp "espeak-ng"
+if (Test-Path $EspeakExtract) { Remove-Item $EspeakExtract -Recurse -Force }
 if (Test-Path $BlenderExtract) { Remove-Item $BlenderExtract -Recurse -Force }
 if (Test-Path $FfmpegExtract) { Remove-Item $FfmpegExtract -Recurse -Force }
 Expand-Archive -Path $BlenderZip -DestinationPath $BlenderExtract -Force
+$ExpandEspeak = New-Item -ItemType Directory -Force -Path $EspeakExtract
+$MsiArgs = @("/a", "`"$EspeakMsi`"", "/qn", "TARGETDIR=`"$EspeakExtract`"")
+$Msi = Start-Process -FilePath "msiexec.exe" -ArgumentList $MsiArgs -Wait -PassThru
+if ($Msi.ExitCode -ne 0) { throw "Could not extract eSpeak NG MSI: $($Msi.ExitCode)" }
 Expand-Archive -Path $FfmpegZip -DestinationPath $FfmpegExtract -Force
 
 $BlenderExe = Get-ChildItem $BlenderExtract -Filter "blender.exe" -Recurse -File | Select-Object -First 1
 $FfmpegExe = Get-ChildItem $FfmpegExtract -Filter "ffmpeg.exe" -Recurse -File | Select-Object -First 1
 $FfprobeExe = Get-ChildItem $FfmpegExtract -Filter "ffprobe.exe" -Recurse -File | Select-Object -First 1
-if (-not $BlenderExe -or -not $FfmpegExe -or -not $FfprobeExe) { throw "Blender or FFmpeg archive layout changed; refusing partial offline staging." }
+$EspeakExe = Get-ChildItem $EspeakExtract -Filter "espeak-ng.exe" -Recurse -File | Select-Object -First 1
+$EspeakLib = Get-ChildItem $EspeakExtract -Filter "libespeak-ng.dll" -Recurse -File | Select-Object -First 1
+$EspeakData = Get-ChildItem $EspeakExtract -Directory -Filter "espeak-ng-data" -Recurse | Select-Object -First 1
+if (-not $BlenderExe -or -not $FfmpegExe -or -not $FfprobeExe -or -not $EspeakExe -or -not $EspeakLib -or -not $EspeakData) { throw "Blender, FFmpeg or eSpeak NG archive layout changed; refusing partial offline staging." }
 Copy-Item (Join-Path $BlenderExe.Directory.FullName "*") $BlenderDir -Recurse -Force
 Copy-Item $FfmpegExe.FullName $FfmpegDir -Force
 Copy-Item $FfprobeExe.FullName $FfmpegDir -Force
+Copy-Item (Join-Path $EspeakExe.Directory.FullName "*") $EspeakDir -Recurse -Force
 
 & (Join-Path $FfmpegDir "ffmpeg.exe") -version 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-version.txt")
 & (Join-Path $FfmpegDir "ffmpeg.exe") -L 2>&1 | Set-Content (Join-Path $FfmpegDir "ffmpeg-license.txt")
@@ -54,5 +75,8 @@ if ($LASTEXITCODE -ne 0) { throw "Model cache download failed." }
 Require-File (Join-Path $BlenderDir "blender.exe")
 Require-File (Join-Path $FfmpegDir "ffmpeg.exe")
 Require-File (Join-Path $FfmpegDir "ffprobe.exe")
+Require-File (Join-Path $EspeakDir "espeak-ng.exe")
+Require-File (Join-Path $EspeakDir "libespeak-ng.dll")
+Require-File (Join-Path $RedistDir "vc_redist.x64.exe")
 Require-File (Join-Path $LicenseDir "README.md")
 Write-Host "Offline release assets staged successfully. End-user PCs require no downloads." -ForegroundColor Green
