@@ -1,0 +1,62 @@
+#define AppName "RAINYVID"
+#define AppVersion "0.2.0"
+#define AppPublisher "RAINYVID"
+#define SourceDir AddBackslash(SourcePath) + "..\release\win-unpacked"
+
+[Setup]
+AppId={{9A32D8E4-6C81-4A9D-9A41-RAINYVID0020}
+AppName={#AppName}
+AppVersion={#AppVersion}
+AppPublisher={#AppPublisher}
+DefaultDirName={autopf}\RAINYVID
+DefaultGroupName=RAINYVID
+ArchitecturesAllowed=x64
+ArchitecturesInstallIn64BitMode=x64
+PrivilegesRequired=admin
+OutputDir=..\release
+OutputBaseFilename=RAINYVID_Setup
+SetupLogging=yes
+UninstallDisplayName=RAINYVID
+UninstallDisplayIcon={app}\RAINYVID.exe
+WizardStyle=modern
+Compression=lzma2/ultra64
+SolidCompression=yes
+LZMANumBlockThreads=4
+DiskSpanning=yes
+DiskSliceSize=max
+SlicesPerDisk=1
+CloseApplications=yes
+RestartApplications=no
+DisableProgramGroupPage=yes
+Uninstallable=yes
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
+
+[Files]
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Icons]
+Name: "{autoprograms}\RAINYVID"; Filename: "{app}\RAINYVID.exe"
+Name: "{autodesktop}\RAINYVID"; Filename: "{app}\RAINYVID.exe"; Tasks: desktopicon
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+  RedistPath: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    RedistPath := ExpandConstant('{app}\resources\runtime\redistributables\vc_redist.x64.exe');
+    if not FileExists(RedistPath) then
+      RaiseException('Bundled Microsoft Visual C++ runtime is missing.');
+    if not Exec(RedistPath, '/install /quiet /norestart', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+      RaiseException('Could not start Microsoft Visual C++ runtime installer.');
+    if not (ResultCode = 0) and not (ResultCode = 1638) and not (ResultCode = 3010) then
+      RaiseException(Format('Microsoft Visual C++ runtime installation failed (exit code %d).', [ResultCode]));
+  end;
+end;
