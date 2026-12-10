@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends espeak-ng libsn
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r requirements.txt
-COPY app.py .
+COPY *.py .
 RUN mkdir -p /data/audio
 ENV AUDIO_OUTPUT_DIR=/data/audio
 EXPOSE 8102
