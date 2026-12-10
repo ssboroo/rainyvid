@@ -106,16 +106,29 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "Electron application packaging failed." }
 } finally { Pop-Location }
 if (-not (Test-Path (Join-Path $UnpackedApp "RAINYVID.exe"))) { throw "Electron win-unpacked application was not created." }
-$ISCCCandidates = @(
-  (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"),
-  (Join-Path $env:ProgramFiles "Inno Setup 6/ISCC.exe"),
-  (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 7/ISCC.exe"),
-  (Join-Path $env:ProgramFiles "Inno Setup 7/ISCC.exe")
-) | Where-Object { $_ -and (Test-Path $_) }
-if (-not $ISCCCandidates) { throw "Inno Setup 6.5.2+ compiler (ISCC.exe) is required. Install it before packaging." }
+$ISCCCandidates = [System.Collections.Generic.List[string]]::new()
+$ProgramFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
+$ProgramFilesNative = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
+foreach ($base in @($ProgramFilesX86, $ProgramFilesNative)) {
+  if ([string]::IsNullOrWhiteSpace($base)) { continue }
+  foreach ($version in @("Inno Setup 6", "Inno Setup 7")) {
+    $candidate = Join-Path -Path $base -ChildPath (Join-Path $version "ISCC.exe")
+    if ((Test-Path -LiteralPath $candidate -PathType Leaf) -and -not $ISCCCandidates.Contains($candidate)) {
+      $ISCCCandidates.Add((Resolve-Path -LiteralPath $candidate).Path)
+    }
+  }
+}
+$CommandISCC = Get-Command "ISCC.exe" -ErrorAction SilentlyContinue
+if ($CommandISCC -and $CommandISCC.Source -and -not $ISCCCandidates.Contains($CommandISCC.Source)) {
+  $ISCCCandidates.Add($CommandISCC.Source)
+}
+if ($ISCCCandidates.Count -eq 0) {
+  throw "Inno Setup 6.5.2+ compiler (ISCC.exe) was not found. Checked Program Files (x86), Program Files, and PATH."
+}
 $ISCC = $ISCCCandidates[0]
-Write-Host "Building large offline installer with $ISCC ..." -ForegroundColor Green
-& $ISCC (Join-Path $Root "installer/RAINYVID.iss")
+if (-not (Test-Path -LiteralPath $ISCC -PathType Leaf)) { throw "Resolved Inno Setup compiler path is invalid: [$ISCC]" }
+Write-Host "Building large offline installer with [$ISCC] ..." -ForegroundColor Green
+& "$ISCC" (Join-Path $Root "installer/RAINYVID.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed with exit code $LASTEXITCODE." }
 $Setup = Join-Path $ReleaseDir "RAINYVID_Setup.exe"
 if (-not (Test-Path $Setup)) { throw "Inno Setup did not produce RAINYVID_Setup.exe." }
