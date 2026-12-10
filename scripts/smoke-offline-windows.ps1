@@ -92,7 +92,7 @@ try {
   $KokoroFile = Join-Path $Smoke "kokoro-tts.wav"
   Invoke-WebRequest -Uri ("http://127.0.0.1:8102/v1/audio/" + $kokoro.job_id) -OutFile $KokoroFile -TimeoutSec 60
   if ((Get-Item $KokoroFile).Length -lt 2048) { throw "Kokoro offline synthesis failed." }
-  foreach ($sample in @(@{lang="zh";voice="zf_xiaobei";text="你好，这是 RAINYVID 离线语音测试。";file="kokoro-zh.wav"})) {
+  foreach ($sample in @(@{lang="zh";voice="zf_xiaobei";text="你好，这是离线语音合成测试。";file="kokoro-zh.wav"})) {
     $sampleBody = @{ text=$sample.text; language=$sample.lang; voice=$sample.voice; format="wav" } | ConvertTo-Json
     $sampleResult = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/speech/synthesize" -Method Post -ContentType "application/json" -Body $sampleBody -TimeoutSec 300
     $sampleFile = Join-Path $Smoke $sample.file
