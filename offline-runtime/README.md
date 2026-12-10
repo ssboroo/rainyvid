@@ -3,7 +3,7 @@
 The Windows installer ships the complete runtime under this directory:
 
 - `renderer/RAINYVID-Renderer/`: PyInstaller one-folder CPU renderer.
-- `speech/RAINYVID-Speech/`: PyInstaller one-folder Mongolian VITS, Kokoro and faster-whisper worker.
+- `speech/RAINYVID-Speech/`: PyInstaller one-folder Mongolian VITS, Kokoro English/Mandarin and faster-whisper worker.
 - `blender/`: portable Blender distribution (CPU rendering only).
 - `ffmpeg/`: FFmpeg, ffprobe, license and build-configuration metadata.
 - `redistributables/`: bundled Microsoft VC++ runtime, installed silently by the single NSIS setup.
