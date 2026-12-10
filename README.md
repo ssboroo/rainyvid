@@ -10,7 +10,7 @@ RAINYVID turns storyboards into rendered MP4 motion videos using procedural grap
 - Animated atmospheric backgrounds, parallax skyline, particles, light rays, camera-like drift, scene titles and captions.
 - H.264 MP4 output in landscape, portrait and square formats.
 - Asynchronous rendering with job progress and MP4 retrieval.
-- No GPU, CUDA, paid generative-video API or model weights required.
+- No GPU, CUDA or paid generative-video API; video generation uses procedural geometry rather than video-model weights.
 
 This is code-generated motion graphics, not generative AI footage. It does not create photorealistic people, natural environments or arbitrary physical actions from text. Cinematic quality comes from authored scene templates, procedural layers, composition, motion, color, sound design and editing.
 
