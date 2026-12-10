@@ -73,6 +73,18 @@ foreach ($required in @(
   (Join-Path $Runtime "redistributables/vc_redist.x64.exe")
 )) { Require-Path $required "packaged runtime executable" }
 
+Require-Path (Join-Path $Runtime "models/MODEL-LICENSES/MODEL-VERSIONS.txt") "packaged model revision manifest"
+
+# Free duplicated model and Python build data before NSIS compression.
+foreach ($dir in @("blender", "ffmpeg", "espeak-ng", "redistributables", "models")) {
+  $staged = Join-Path $Assets $dir
+  if (Test-Path $staged) { Remove-Item $staged -Recurse -Force }
+}
+if (Test-Path (Join-Path $Root "build")) { Remove-Item (Join-Path $Root "build") -Recurse -Force }
+if (Test-Path (Join-Path $Root "dist")) { Remove-Item (Join-Path $Root "dist") -Recurse -Force }
+$PipCache = Join-Path $env:LOCALAPPDATA "pip/Cache"
+if (Test-Path $PipCache) { Remove-Item $PipCache -Recurse -Force }
+
 Write-Host "Offline runtime staged. Building NSIS installer..." -ForegroundColor Green
 Push-Location $Root
 try {
