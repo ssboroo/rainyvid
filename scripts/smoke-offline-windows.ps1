@@ -65,7 +65,7 @@ try {
   Wait-LocalPort 8102
   $rendererHealth = Invoke-RestMethod "http://127.0.0.1:8101/health" -TimeoutSec 30
   $speechHealth = Invoke-RestMethod "http://127.0.0.1:8102/health" -TimeoutSec 30
-  if (-not $rendererHealth.gpu_required -eq $false) { throw "Renderer is not reporting CPU-only mode." }
+  if ($rendererHealth.gpu_required -ne $false) { throw "Renderer is not reporting CPU-only mode." }
   if ($speechHealth.service -ne "open-tts") { throw "Speech worker health response is invalid." }
   $voices = Invoke-RestMethod "http://127.0.0.1:8102/v1/voices" -TimeoutSec 300
   if ($voices.voices.Count -lt 2) { throw "Mongolian VITS speaker metadata did not load from the offline cache." }
