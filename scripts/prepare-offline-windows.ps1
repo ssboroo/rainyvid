@@ -94,4 +94,5 @@ Require-File (Join-Path $EspeakDir "espeak-ng.exe")
 Require-File (Join-Path $EspeakDir "libespeak-ng.dll")
 Require-File (Join-Path $RedistDir "vc_redist.x64.exe")
 Require-File (Join-Path $LicenseDir "README.md")
+if (Test-Path $Temp) { Remove-Item $Temp -Recurse -Force }
 Write-Host "Offline release assets staged successfully. End-user PCs require no downloads." -ForegroundColor Green
