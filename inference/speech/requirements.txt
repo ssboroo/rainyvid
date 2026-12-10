@@ -1,7 +1,10 @@
 fastapi==0.115.8
 uvicorn[standard]==0.34.0
-kokoro>=0.9.4
-misaki[en,ja,zh]>=0.9.4,<1
+misaki[ja,zh]>=0.9.4,<1
+num2words>=0.5.14
+spacy>=3.7,<4
+spacy-curated-transformers>=0.3
+loguru>=0.7
 soundfile>=0.13.1
 numpy==1.26.4
 torch==2.5.1+cpu
