@@ -3,6 +3,7 @@ import unittest
 from hyperframes import _dimensions, build_composition
 from pipeline import describe_pipeline
 from timeline import TimelineProject
+from engine_policy import select_engine
 
 
 class HyperFramesAdapterTests(unittest.TestCase):
@@ -31,6 +32,19 @@ class HyperFramesAdapterTests(unittest.TestCase):
         self.assertNotIn("<script>alert(1)</script>", html)
         self.assertIn("&lt;script&gt;", html)
         self.assertIn("Сарны гэрэл", html)
+
+
+class AdaptiveEnginePolicyTests(unittest.TestCase):
+    def test_auto_profile_is_bounded_and_cpu_only(self):
+        result = select_engine({"project_type": "story", "prompt": "simple story"}, "pillow")
+        self.assertIn(result["profile"], {"eco", "balanced", "quality"})
+        self.assertGreaterEqual(result["workers"], 1)
+        self.assertFalse(result["gpu_required"])
+
+    def test_explicit_backend_is_respected(self):
+        result = select_engine({"project_type": "lyrics"}, "pillow")
+        self.assertEqual(result["backend"], "pillow")
+        self.assertEqual(result["reason"], "Explicit backend setting")
 
 
 class TimelineTests(unittest.TestCase):
