@@ -64,6 +64,7 @@ $EspeakLib = Get-ChildItem $EspeakExtract -Filter "libespeak-ng.dll" -Recurse -F
 $EspeakData = Get-ChildItem $EspeakExtract -Directory -Filter "espeak-ng-data" -Recurse | Select-Object -First 1
 if (-not $BlenderExe -or -not $FfmpegExe -or -not $FfprobeExe -or -not $EspeakExe -or -not $EspeakLib -or -not $EspeakData) { throw "Blender, FFmpeg or eSpeak NG archive layout changed; refusing partial offline staging." }
 Copy-Item (Join-Path $BlenderExe.Directory.FullName "*") $BlenderDir -Recurse -Force
+"Blender $BlenderVersion source: https://download.blender.org/source/blender-$BlenderVersion.tar.xz" | Set-Content (Join-Path $BlenderDir "blender-source.txt")
 Copy-Item $FfmpegExe.FullName $FfmpegDir -Force
 Copy-Item $FfprobeExe.FullName $FfmpegDir -Force
 Copy-Item $EspeakExe.FullName $EspeakDir -Force
