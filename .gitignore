@@ -9,3 +9,11 @@ build
 *.log
 .DS_Store
 coverage
+
+# Large, generated Windows offline runtime and pretrained model weights
+/offline-assets/**
+!/offline-assets/README.md
+/offline-runtime/**
+!/offline-runtime/README.md
+/dist/
+/build/
