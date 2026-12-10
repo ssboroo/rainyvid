@@ -6,8 +6,7 @@ The Windows installer is intended to ship the complete runtime under this direct
 - `speech/RAINYVID-Speech/`: PyInstaller one-folder speech/voice worker.
 - `blender/`: portable Blender distribution (CPU rendering only).
 - `ffmpeg/`: static `ffmpeg.exe` and `ffprobe.exe`.
-- `models/huggingface/`: pre-populated Hugging Face cache for Mongolian VITS, OronTTS, Kokoro and faster-whisper.
-- `models/tts/`: Coqui/Kokoro model cache, including model files permitted for redistribution.
+- `models/huggingface/`: pre-populated Hugging Face cache for Mongolian VITS, Kokoro and faster-whisper.
 
 A release build MUST fail if any required component or model manifest entry is absent. Runtime sets Hugging Face/Transformers offline flags; it must never silently download model weights. Keep each upstream model license and attribution beside the model in `models/licenses/`.
 
