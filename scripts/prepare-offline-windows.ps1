@@ -74,6 +74,7 @@ Invoke-WebRequest -Uri "https://www.apache.org/licenses/LICENSE-2.0.txt" -OutFil
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/SYSTRAN/faster-whisper/master/LICENSE" -OutFile (Join-Path $LicenseDir "MIT-faster-whisper.txt")
 Invoke-WebRequest -Uri "https://www.mozilla.org/media/MPL/2.0/index.txt" -OutFile (Join-Path $LicenseDir "MPL-2.0.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/pytorch/pytorch/main/LICENSE" -OutFile (Join-Path $LicenseDir "PyTorch-BSD.txt")
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/savoirfairelinux/num2words/master/COPYING" -OutFile (Join-Path $LicenseDir "num2words-LGPL-2.1.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/blender/blender/v4.5.17/COPYING" -OutFile (Join-Path $LicenseDir "Blender-COPYING.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/blender/blender/v4.5.17/doc/license/GPL-license.txt" -OutFile (Join-Path $LicenseDir "Blender-GPLv2-or-later.txt")
 Invoke-WebRequest -Uri "https://raw.githubusercontent.com/FFmpeg/FFmpeg/74e4393595/COPYING.GPLv3" -OutFile (Join-Path $LicenseDir "FFmpeg-GPLv3.txt")
