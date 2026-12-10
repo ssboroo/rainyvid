@@ -23,7 +23,7 @@ jobs:
       - name: Validate top-level Node dependency tree
         run: npm ls --depth=0
       - name: Validate Python renderer syntax
-        run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py inference/code-renderer/hyperframes.py inference/code-renderer/timeline.py inference/code-renderer/pipeline.py inference/speech/app.py inference/speech/lyrics.py scripts/fetch-offline-models.py
+        run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py inference/code-renderer/hyperframes.py inference/code-renderer/timeline.py inference/code-renderer/pipeline.py inference/code-renderer/engine_policy.py inference/speech/app.py inference/speech/lyrics.py scripts/fetch-offline-models.py
       - name: Build Blender CPU renderer image
         run: docker build -t rainyvid-code-renderer ./inference/code-renderer
       - name: Build local CPU speech worker image
