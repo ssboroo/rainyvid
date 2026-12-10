@@ -58,7 +58,7 @@ def get_kokoro(language: str):
     global mongolian_synth, mongolian_speakers
     import sys
     import types
-    # Kokoro imports misaki.espeak even for English/Japanese/Mandarin. Stub that
+    # Kokoro imports misaki.espeak even for English/Mandarin. Stub that
     # optional GPL backend before importing KPipeline; supported languages below
     # use misaki's native G2P implementations and do not load a GPL library.
     if "misaki.espeak" not in sys.modules:
