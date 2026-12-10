@@ -6,7 +6,6 @@ The Windows installer ships the complete runtime under this directory:
 - `speech/RAINYVID-Speech/`: PyInstaller one-folder Mongolian VITS, Kokoro and faster-whisper worker.
 - `blender/`: portable Blender distribution (CPU rendering only).
 - `ffmpeg/`: FFmpeg, ffprobe, license and build-configuration metadata.
-- `espeak-ng/`: eSpeak NG executable, phonemizer DLL and language data used by Kokoro.
 - `redistributables/`: bundled Microsoft VC++ runtime, installed silently by the single NSIS setup.
 - `models/huggingface/`: pre-populated cache for Mongolian VITS, Kokoro-82M and faster-whisper small.
 - `models/MODEL-LICENSES/`: model and native-component license notices.
