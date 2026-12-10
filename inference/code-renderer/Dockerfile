@@ -9,6 +9,7 @@ COPY blender_scene.py .
 COPY hyperframes.py .
 COPY timeline.py .
 COPY pipeline.py .
+COPY tests ./tests
 RUN mkdir -p /data/videos
 EXPOSE 8101
 CMD ["uvicorn","app:app","--host","0.0.0.0","--port","8101"]
