@@ -106,6 +106,7 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "Electron application packaging failed." }
 } finally { Pop-Location }
 if (-not (Test-Path (Join-Path $UnpackedApp "RAINYVID.exe"))) { throw "Electron win-unpacked application was not created." }
+Require-Path (Join-Path $UnpackedApp "resources/web/node_modules/next/package.json") "Next.js standalone dependencies"
 $ISCCPath = $null
 $ISCCSearchRoots = @(
   (Join-Path $env:ProgramFiles 'Inno Setup 6'),

@@ -118,7 +118,7 @@ try {
   Start-Sleep -Seconds 2
   $env:RAINYVID_SMOKE_TEST = "1"
   $AppExe = Join-Path $InstallDir "RAINYVID.exe"
-  $App = Start-Process -FilePath $AppExe -PassThru -WindowStyle Hidden
+  $App = Start-Process -FilePath $AppExe -PassThru -WindowStyle Hidden -RedirectStandardError (Join-Path $Smoke "desktop-stderr.log")
   Wait-LocalPort 3210
   Wait-LocalPort 8101
   Wait-LocalPort 8102
@@ -126,14 +126,16 @@ try {
   if ($Page.StatusCode -ne 200 -or $Page.Content -notmatch "RAINYVID") { throw "Packaged Electron app did not serve the local RAINYVID UI." }
   $VoiceApi = Invoke-RestMethod -Uri "http://127.0.0.1:3210/api/voices" -TimeoutSec 300
   if (-not $VoiceApi.ok -or $VoiceApi.voices.Count -lt 2) { throw "Packaged UI-to-speech voice API smoke test failed." }
-  & taskkill.exe /PID $App.Id /T /F | Out-Null
   Remove-Item Env:RAINYVID_SMOKE_TEST -ErrorAction SilentlyContinue
   Write-Host "Installed offline smoke passed: Inno Setup bundle, Blender CPU, FFmpeg/libx264, Mongolian VITS, Kokoro English/Mandarin and faster-whisper." -ForegroundColor Green
 } catch {
-  $SpeechLog = Join-Path $Smoke "speech-stderr.log"
-  if (Test-Path $SpeechLog) { Get-Content $SpeechLog -Tail 100 | Write-Host }
+  foreach ($LogName in @("speech-stderr.log", "desktop-stderr.log")) {
+    $Log = Join-Path $Smoke $LogName
+    if (Test-Path $Log) { Get-Content $Log -Tail 100 | Write-Host }
+  }
   throw
 } finally {
+  if ($App -and -not $App.HasExited) { & taskkill.exe /PID $App.Id /T /F | Out-Null }
   if ($Renderer -and -not $Renderer.HasExited) { Stop-Process -Id $Renderer.Id -Force }
   if ($Speech -and -not $Speech.HasExited) { Stop-Process -Id $Speech.Id -Force }
 }

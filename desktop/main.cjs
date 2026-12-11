@@ -60,7 +60,7 @@ function stopProcess(child) {
 async function createWindow() {
   try {
     if (packaged) startOfflineEngines();
-    const appDir = path.join(process.resourcesPath, "app");
+    const appDir = path.join(process.resourcesPath, "web");
     const serverPath = packaged ? path.join(appDir, "server.js") : path.join(__dirname, "..", ".next", "standalone", "server.js");
     const cwd = path.dirname(serverPath);
     const env = {
@@ -72,7 +72,7 @@ async function createWindow() {
       SPEECH_PROVIDER_COST_CLASS: "free", SPEECH_PROVIDER_ESTIMATED_COST_USD: "0",
       HF_HUB_OFFLINE: packaged ? "1" : process.env.HF_HUB_OFFLINE || "0"
     };
-    server = spawn(process.execPath, [serverPath], { cwd, env, stdio: "ignore", windowsHide: true });
+    server = spawn(process.execPath, [serverPath], { cwd, env, stdio: ["ignore", "ignore", "inherit"], windowsHide: true });
     await Promise.all([waitForServer(PORT), ...(packaged ? [waitForServer(8101), waitForServer(8102)] : [])]);
     windowRef = new BrowserWindow({
       show: process.env.RAINYVID_SMOKE_TEST !== "1",
@@ -82,6 +82,7 @@ async function createWindow() {
     await windowRef.loadURL(`http://127.0.0.1:${PORT}`);
     windowRef.on("closed", () => { windowRef = null; });
   } catch (error) {
+    console.error(error);
     dialog.showErrorBox("RAINYVID startup failed", error.message);
     app.quit();
   }
