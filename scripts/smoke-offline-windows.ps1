@@ -63,7 +63,7 @@ $env:RENDER_THREADS = "2"
 $Renderer = Start-Process -FilePath $RendererExe -PassThru -WindowStyle Hidden
 $env:AUDIO_OUTPUT_DIR = Join-Path $Smoke "audio"
 $env:PORT = "8102"
-$Speech = Start-Process -FilePath $SpeechExe -PassThru -WindowStyle Hidden
+$Speech = Start-Process -FilePath $SpeechExe -PassThru -WindowStyle Hidden -RedirectStandardError (Join-Path $Smoke "speech-stderr.log")
 
 function Wait-LocalPort([int]$Port, [int]$TimeoutSeconds = 240) {
   $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -90,7 +90,7 @@ try {
   if ((Get-Item $AudioFile).Length -lt 2048) { throw "Mongolian TTS output is unexpectedly small." }
   Stop-Process -Id $Speech.Id -Force
   Start-Sleep -Seconds 2
-  $Speech = Start-Process -FilePath $SpeechExe -PassThru -WindowStyle Hidden
+  $Speech = Start-Process -FilePath $SpeechExe -PassThru -WindowStyle Hidden -RedirectStandardError (Join-Path $Smoke "speech-stderr.log")
   Wait-LocalPort 8102
   $kokoroBody = @{ text="RAINYVID offline speech engine test."; language="en"; voice="af_heart"; format="wav" } | ConvertTo-Json
   $kokoro = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/speech/synthesize" -Method Post -ContentType "application/json" -Body $kokoroBody -TimeoutSec 300
@@ -106,7 +106,7 @@ try {
   }
   Stop-Process -Id $Speech.Id -Force
   Start-Sleep -Seconds 2
-  $Speech = Start-Process -FilePath $SpeechExe -PassThru -WindowStyle Hidden
+  $Speech = Start-Process -FilePath $SpeechExe -PassThru -WindowStyle Hidden -RedirectStandardError (Join-Path $Smoke "speech-stderr.log")
   Wait-LocalPort 8102
   $alignment = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/lyrics/align" -Method Post -Form @{ audio=(Get-Item $KokoroFile); lyrics="RAINYVID offline speech engine test."; language="en"; model="small" } -TimeoutSec 300
   if (-not $alignment.ok -or $alignment.model -ne "small") { throw "faster-whisper small offline alignment smoke test failed." }
@@ -129,6 +129,10 @@ try {
   & taskkill.exe /PID $App.Id /T /F | Out-Null
   Remove-Item Env:RAINYVID_SMOKE_TEST -ErrorAction SilentlyContinue
   Write-Host "Installed offline smoke passed: Inno Setup bundle, Blender CPU, FFmpeg/libx264, Mongolian VITS, Kokoro English/Mandarin and faster-whisper." -ForegroundColor Green
+} catch {
+  $SpeechLog = Join-Path $Smoke "speech-stderr.log"
+  if (Test-Path $SpeechLog) { Get-Content $SpeechLog -Tail 100 | Write-Host }
+  throw
 } finally {
   if ($Renderer -and -not $Renderer.HasExited) { Stop-Process -Id $Renderer.Id -Force }
   if ($Speech -and -not $Speech.HasExited) { Stop-Process -Id $Speech.Id -Force }

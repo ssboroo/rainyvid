@@ -1,6 +1,8 @@
 import gc
+import json
 import os
 import re
+from tempfile import TemporaryDirectory
 import uuid
 from pathlib import Path
 
@@ -32,10 +34,20 @@ def get_mongolian():
         model = hf_hub_download(repo, "best_model.pth", revision=revision)
         config = hf_hub_download(repo, "config.json", revision=revision)
         speakers = hf_hub_download(repo, "speakers.pth", revision=revision)
-        mongolian_synth = Synthesizer(model, config, speakers, use_cuda=False)
-        mongolian_speakers = list(mongolian_synth.tts_model.speaker_manager.speaker_names or [])
-        if not mongolian_speakers:
+        # Coqui initializes the speaker manager from the config, whose
+        # training paths do not exist on an installed system.
+        settings = json.loads(Path(config).read_text(encoding="utf-8"))
+        settings["speakers_file"] = speakers
+        settings["model_args"]["speakers_file"] = speakers
+        with TemporaryDirectory() as directory:
+            runtime_config = Path(directory) / "config.json"
+            runtime_config.write_text(json.dumps(settings), encoding="utf-8")
+            synth = Synthesizer(model, str(runtime_config), speakers, use_cuda=False)
+        speaker_names = list(synth.tts_model.speaker_manager.speaker_names or [])
+        if not speaker_names:
             raise RuntimeError("Mongolian VITS model has no speaker metadata")
+        mongolian_speakers = speaker_names
+        mongolian_synth = synth
     return mongolian_synth
 
 @app.get("/v1/voices")

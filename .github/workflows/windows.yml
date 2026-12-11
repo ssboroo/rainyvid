@@ -68,12 +68,14 @@ jobs:
         shell: pwsh
         run: ./scripts/prepare-offline-windows.ps1
       - name: Build complete offline Windows installer
+        id: package
         shell: pwsh
         run: npm run desktop:pack:offline
       - name: Install and smoke test offline runtime
         shell: pwsh
         run: ./scripts/smoke-offline-windows.ps1
       - name: Upload complete offline installer
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: RAINYVID-Windows-Full-Offline
