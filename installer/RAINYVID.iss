@@ -19,9 +19,10 @@ SetupLogging=yes
 UninstallDisplayName=RAINYVID
 UninstallDisplayIcon={app}\RAINYVID.exe
 WizardStyle=modern
-Compression=lzma2/ultra64
+; Limit compression memory for the full offline payload on Windows CI.
+Compression=lzma2/max
 SolidCompression=yes
-LZMANumBlockThreads=4
+LZMANumBlockThreads=1
 DiskSpanning=yes
 DiskSliceSize=max
 SlicesPerDisk=1
