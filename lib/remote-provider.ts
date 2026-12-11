@@ -17,12 +17,12 @@ function required(name: string): string {
   return value;
 }
 
-async function postJson(url: string, token: string | undefined, payload: unknown, provider: string): Promise<RemoteResult> {
+async function postJson(url: string, token: string | undefined, payload: unknown, provider: string, timeoutMs = 60_000): Promise<RemoteResult> {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(60_000)
+    signal: AbortSignal.timeout(timeoutMs)
   });
   const raw = await response.text();
   let data: unknown;
@@ -92,7 +92,7 @@ export async function synthesizeSpeech(input: {
     input: input.text, text: input.text, language: input.language,
     voice: input.voice || process.env.SPEECH_DEFAULT_VOICE || "default",
     format: input.format || "wav"
-  }, process.env.SPEECH_PROVIDER || "configured-remote");
+  }, process.env.SPEECH_PROVIDER || "configured-remote", 300_000);
 }
 
 
