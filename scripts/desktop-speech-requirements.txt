@@ -1,0 +1,2 @@
+-r ../inference/speech/requirements.txt
+pyinstaller>=6.11,<7

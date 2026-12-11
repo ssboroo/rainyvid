@@ -39,6 +39,15 @@ This is procedural motion graphics, not text-to-video AI. It creates cinematic a
 
 The optional CPU speech service exposes `POST /v1/speech/synthesize` and returns a WAV file URL. Kokoro supports several languages; Mongolian uses the separate VITS model. Actual supported voice/language availability depends on the selected checkpoint.
 
+### Bundled typography and voice library
+
+- The web/Electron app self-hosts **Noto Sans** (Mongolian Cyrillic, multiple weights), **Noto Serif**, **Manrope**, and **Noto Sans Mongolian** (traditional vertical Mongolian script glyph coverage). Font packages are bundled at build time; no Google Fonts runtime request is required. Noto font packages are SIL Open Font License 1.1.
+- `GET /v1/voices` lists available local speech engines and saved voice profiles.
+- `POST /v1/voices/clone` accepts a clean 3–30 second reference recording (WAV/MP3/FLAC/OGG/M4A, max 25 MB), requires explicit speaker consent, normalizes it with FFmpeg and stores a local profile.
+- `POST /v1/speech/synthesize` accepts optional `voice_profile_id`. Mongolian has **OronTTS F5-TTS male and female presets** plus consent-gated custom reference-voice cloning (3–30 second sample and exact reference transcript). Inference is CPU-only in this worker and may be slow; model weights download on first use.
+- Bokhbat Mongolian VITS remains as the lightweight base voice. OronTTS model weights are **CC-BY-4.0** (attribution required), and its upstream code is MIT. Attribution: Battseren Badral, “OronTTS: Mongolian Text-to-Speech” (2026), https://huggingface.co/btsee/oron-tts. The model card reports wideband output around 8 kHz, self-reported evaluation metrics, and no independent listening test; validate pronunciation and audio quality before production.
+- Coqui XTTS-v2 remains an optional reference-voice cloning engine for its 17 published non-Mongolian languages. Its weights are governed by the separate Coqui Public Model License; review commercial-use conditions before redistributing weights or offering paid hosted cloning. Keep reference recordings private, delete profiles when no longer needed, and never clone another person without explicit permission.
+
 ## Production notes
 
 - CPU rendering is compute-intensive. Start with one worker and short previews.

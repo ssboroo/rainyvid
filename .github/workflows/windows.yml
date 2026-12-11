@@ -1,15 +1,19 @@
-name: Windows Desktop
+name: Windows Desktop Validation
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, feat/rainyvid-engine-integrations]
     tags: ["v*"]
   pull_request:
-    branches: [main]
+    branches: ["feat/rainyvid-foundation"]
+
+concurrency:
+  group: rainyvid-windows-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build-windows:
+  validate-windows-shell:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,9 +24,66 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
-      - run: npm run desktop:pack
-      - uses: actions/upload-artifact@v4
+      - name: Validate Electron main process syntax
+        run: node --check desktop/main.cjs
+      - name: Validate offline PowerShell build script syntax
+        shell: pwsh
+        run: |
+          foreach ($file in @("scripts/build-offline-windows.ps1","scripts/prepare-offline-windows.ps1","scripts/smoke-offline-windows.ps1")) { [scriptblock]::Create((Get-Content $file -Raw)) | Out-Null }
+      - name: Ensure full offline bundle is not accidentally bypassed
+        shell: pwsh
+        run: |
+          if ((Get-Content package.json -Raw | ConvertFrom-Json).scripts.'desktop:pack' -notmatch 'build-offline-windows.ps1') { throw 'Default desktop:pack must enforce full offline packaging.' }
+  build-full-offline-installer:
+    needs: validate-windows-shell
+    runs-on: windows-latest
+    timeout-minutes: 240
+    concurrency:
+      group: rainyvid-full-offline-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: rainyvid-windows-installer
-          path: release/*.exe
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify build tools
+        run: |
+          node --version
+          python --version
+          pwsh --version
+      - name: Install Inno Setup compiler
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler was not installed at $iscc" }
+      - name: Install application dependencies
+        run: npm install
+      - name: Validate top-level Node dependency tree
+        run: npm ls --depth=0
+      - name: Stage Blender, FFmpeg, CPU models and license notices
+        shell: pwsh
+        run: ./scripts/prepare-offline-windows.ps1
+      - name: Build complete offline Windows installer
+        shell: pwsh
+        run: npm run desktop:pack:offline
+      - name: Install and smoke test offline runtime
+        shell: pwsh
+        run: ./scripts/smoke-offline-windows.ps1
+      - name: Upload complete offline installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAINYVID-Windows-Full-Offline
+          path: |
+            release/RAINYVID_Setup.exe
+            release/RAINYVID_Setup-*.bin
+            offline-runtime/models/MODEL-LICENSES/**
+            offline-runtime/ffmpeg/ffmpeg-buildconf.txt
+            offline-runtime/ffmpeg/ffmpeg-source.txt
+            offline-runtime/blender/blender-source.txt
           if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

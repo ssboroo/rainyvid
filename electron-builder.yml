@@ -1,22 +1,14 @@
 appId: studio.rainyvid.desktop
 productName: RAINYVID
+artifactName: RAINYVID_Setup.${ext}
 directories:
   output: release
 files:
   - desktop/main.cjs
 extraResources:
+  - from: offline-runtime
+    to: runtime
   - from: .next/standalone
     to: app
   - from: .next/static
     to: app/.next/static
-win:
-  target:
-    - target: nsis
-      arch:
-        - x64
-nsis:
-  oneClick: false
-  perMachine: false
-  allowToChangeInstallationDirectory: true
-  createDesktopShortcut: true
-  createStartMenuShortcut: true

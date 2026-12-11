@@ -10,7 +10,10 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "desktop": "electron .",
-    "desktop:pack": "npm run build && electron-builder --win nsis"
+    "desktop:pack": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-offline-windows.ps1",
+    "desktop:pack:offline": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-offline-windows.ps1",
+    "desktop:pack:preview": "npm run build && electron-builder --win nsis --publish never",
+    "offline:fetch-models": "python scripts/fetch-offline-models.py"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.0.0",
@@ -19,7 +22,18 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tailwindcss": "^4.0.0",
-    "zod": "^3.24.1"
+    "zod": "^3.24.1",
+    "@fontsource/noto-sans": "^5.3.0",
+    "@fontsource/noto-serif": "^5.3.0",
+    "@fontsource/noto-sans-mongolian": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
+    "@fontsource/roboto": "^5.3.0",
+    "@fontsource/montserrat": "^5.3.0",
+    "@fontsource/ubuntu": "^5.3.0",
+    "@fontsource/oswald": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource/pt-sans": "^5.3.0",
+    "@fontsource/lora": "^5.3.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

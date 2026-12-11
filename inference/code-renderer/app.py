@@ -5,6 +5,7 @@ import os
 import shutil
 import random
 import subprocess
+import tempfile
 import threading
 import uuid
 from pathlib import Path
@@ -13,9 +14,13 @@ from typing import Any, Literal
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+from hyperframes import render_hyperframes
+from pipeline import describe_pipeline
+from engine_policy import select_engine
+from timeline import TimelineProject, mix_audio_tracks
 
 OUT = Path(os.getenv("VIDEO_OUTPUT_DIR", "/data/videos"))
 OUT.mkdir(parents=True, exist_ok=True)
@@ -39,6 +44,11 @@ class SceneDescription(BaseModel):
     atmosphere: Literal["clear", "mist", "fog", "storm", "dust"] = "clear"
     seed: int = Field(default=42, ge=0, le=2147483647)
 
+class LyricCue(BaseModel):
+    text: str = Field(min_length=1, max_length=240)
+    start: float = Field(ge=0, le=7200)
+    end: float = Field(gt=0, le=7200)
+
 class RenderRequest(BaseModel):
     prompt: str = Field(min_length=8, max_length=8000)
     duration_seconds: int = Field(default=15, ge=3, le=120)
@@ -47,8 +57,10 @@ class RenderRequest(BaseModel):
     project_type: str = Field(default="story", max_length=32)
     title: str = Field(default="RAINYVID", max_length=120)
     beats: list[Beat] = Field(default_factory=list, max_length=24)
+    lyrics: list[LyricCue] = Field(default_factory=list, max_length=500)
     style: str = Field(default="cinematic", max_length=32)
     resolution: str = Field(default="720p", pattern="^(720p|1080p)$")
+    compute_profile: Literal["auto", "eco", "balanced", "quality"] = "auto"
     scene: SceneDescription = Field(default_factory=SceneDescription)
 
 def font(size: int, bold: bool = False):
@@ -158,7 +170,7 @@ def detect_environment(req: RenderRequest) -> str:
             return environment
     return "city"
 
-def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, height: int):
+def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, height: int, policy: dict[str, Any]):
     blender_bin = os.getenv("BLENDER_BIN", "blender")
     executable = blender_bin if Path(blender_bin).is_file() else shutil.which(blender_bin)
     if not executable:
@@ -169,11 +181,13 @@ def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, heig
     payload = req.model_dump()
     payload["scene"] = scene_data
     payload["width"], payload["height"] = width, height
+    payload["compute_profile"] = policy["profile"]
+    payload["render_samples"] = int(os.getenv("BLENDER_SAMPLES", str(policy["render_settings"]["samples"])))
     request_file = temp / "scene.json"
     request_file.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     script = Path(__file__).with_name("blender_scene.py")
     frames = req.duration_seconds * FPS
-    threads = max(1, min(64, int(os.getenv("RENDER_THREADS", "4"))))
+    threads = max(1, min(policy["workers"], int(os.getenv("RENDER_THREADS", str(policy["workers"])))))
     with lock:
         jobs[job_id].update(status="rendering", progress=3, engine="Blender Cycles CPU", environment=scene_data["environment"])
     command = [
@@ -194,7 +208,7 @@ def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, heig
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-framerate", str(FPS), "-start_number", "1",
         "-i", str(temp / "frame_%04d.png"),
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+        "-c:v", "libx264", "-preset", policy["render_settings"]["ffmpeg_preset"], "-crf", str(policy["render_settings"]["crf"]),
         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)
     ], check=True, timeout=max(180, req.duration_seconds * 45))
     return output, scene_data["environment"]
@@ -206,15 +220,24 @@ def render(job_id: str, req: RenderRequest):
         sizes = {"720p": {"16:9": (1280,720), "9:16": (720,1280), "1:1": (960,960)}, "1080p": {"16:9": (1920,1080), "9:16": (1080,1920), "1:1": (1440,1440)}}
         width, height = sizes[req.resolution][req.aspect_ratio]
         total = req.duration_seconds * FPS
-        backend = os.getenv("VIDEO_RENDER_BACKEND", "pillow").lower()
+        policy = select_engine(req.model_dump(), os.getenv("VIDEO_RENDER_BACKEND", "auto").lower())
+        backend = policy["backend"]
+        with lock:
+            jobs[job_id].update(engine=backend, profile=policy["profile"], workers=policy["workers"], render_settings=policy["render_settings"], engine_reason=policy["reason"], available_ram_bytes=policy["available_ram_bytes"])
+        if backend == "hyperframes":
+            output = OUT / f"{job_id}.mp4"
+            result = render_hyperframes(req.model_dump(), output, temp)
+            with lock:
+                jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", width=width, height=height, duration_seconds=req.duration_seconds, engine=result["engine"])
+            return
         if backend == "blender":
-            output, environment = render_blender(job_id, req, temp, width, height)
+            output, environment = render_blender(job_id, req, temp, width, height, policy)
             with lock:
                 jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", width=width, height=height, duration_seconds=req.duration_seconds, engine="Blender Cycles CPU", environment=environment)
             return
         for frame in range(total):
             img = draw_frame(req, frame, width, height, int(job_id[:8], 16))
-            img.save(temp / f"{frame:06d}.jpg", quality=88, optimize=False)
+            img.save(temp / f"{frame:06d}.jpg", quality=policy["render_settings"]["jpeg_quality"], optimize=False)
             if frame % FPS == 0:
                 with lock:
                     jobs[job_id]["progress"] = min(90, int(frame / total * 90))
@@ -222,7 +245,7 @@ def render(job_id: str, req: RenderRequest):
         subprocess.run([
             "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
             "-framerate", str(FPS), "-i", str(temp / "%06d.jpg"),
-            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "20",
+            "-c:v", "libx264", "-preset", policy["render_settings"]["ffmpeg_preset"], "-crf", str(policy["render_settings"]["crf"]),
             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)
         ], check=True, timeout=max(180, req.duration_seconds * 45))
         with lock:
@@ -237,14 +260,20 @@ def render(job_id: str, req: RenderRequest):
 
 @app.get("/health")
 def health():
-    backend = os.getenv("VIDEO_RENDER_BACKEND", "pillow").lower()
+    policy = select_engine({}, os.getenv("VIDEO_RENDER_BACKEND", "auto").lower())
+    backend = policy["backend"]
     blender_bin = os.getenv("BLENDER_BIN", "blender")
     blender_path = blender_bin if Path(blender_bin).is_file() else shutil.which(blender_bin)
+    hyperframes_bin = os.getenv("HYPERFRAMES_BIN") or shutil.which("hyperframes")
+    engines = {"hyperframes": "HyperFrames HTML/CSS + Chromium software + FFmpeg",
+               "blender": "Blender Cycles CPU + FFmpeg", "pillow": "Pillow + NumPy + FFmpeg"}
     return {"ok": True, "service": "rainyvid-code-renderer", "gpu_required": False,
-            "backend": backend, "blender_available": bool(blender_path),
-            "engine": "Blender Cycles CPU + FFmpeg" if backend == "blender" else "Pillow + NumPy + FFmpeg",
+            "backend": backend, "profile": policy["profile"], "workers": policy["workers"], "engine_reason": policy["reason"], "available_ram_bytes": policy["available_ram_bytes"], "blender_available": bool(blender_path),
+            "hyperframes_available": bool(hyperframes_bin),
+            "engine": engines.get(backend, "Unknown renderer backend"),
             "fps": FPS, "resolutions": ["720p", "1080p"],
-            "environments": ["mountains", "forest", "desert", "ocean", "city", "space"]}
+            "environments": ["mountains", "forest", "desert", "ocean", "city", "space"],
+            "integrations": ["hyperframes", "phrasync-compatible-lyrics", "reelwright-style-pipeline", "openchatcut-inspired-timeline", "ffmpeg"]}
 
 @app.post("/v1/video/jobs", status_code=202)
 def create_job(req: RenderRequest):
@@ -268,3 +297,75 @@ def get_video(job_id: str):
     if not path.exists():
         raise HTTPException(404, "Video not ready")
     return FileResponse(path, media_type="video/mp4", filename=f"rainyvid-{job_id}.mp4")
+
+
+@app.get("/v1/pipeline")
+def pipeline_info():
+    return {"stages": describe_pipeline(), "available_engines": ["hyperframes", "blender", "pillow"], "resource_policy": select_engine({}, os.getenv("VIDEO_RENDER_BACKEND", "auto").lower()), "gpu_required": False}
+
+@app.post("/v1/timeline/validate")
+def validate_timeline(project: TimelineProject):
+    clips = [(track.kind, clip.id) for track in project.tracks for clip in track.clips]
+    return {"ok": True, "duration": project.duration, "track_count": len(project.tracks),
+            "clip_count": len(clips), "tracks": [{"id": t.id, "kind": t.kind, "muted": t.muted, "clips": len(t.clips)} for t in project.tracks]}
+
+@app.post("/v1/timeline/mix")
+async def mix_timeline(project_json: str = Form(...), assets: list[UploadFile] = File(...)):
+    if len(project_json) > 1_000_000 or len(assets) > 64:
+        raise HTTPException(413, "Timeline payload or asset count exceeds the limit")
+    try:
+        project = TimelineProject.model_validate_json(project_json)
+    except Exception as exc:
+        raise HTTPException(400, f"Invalid timeline project: {str(exc)[:500]}")
+    output = OUT / f"{uuid.uuid4().hex}_timeline_mix.m4a"
+    with tempfile.TemporaryDirectory(prefix="timeline_", dir=OUT) as temp_dir:
+        temp = Path(temp_dir)
+        uploaded = {}
+        for item in assets:
+            filename = Path(item.filename or "").name
+            if not filename or filename in uploaded:
+                raise HTTPException(400, "Audio asset filenames must be unique and non-empty")
+            target = temp / filename
+            data = await item.read()
+            if len(data) > 100 * 1024 * 1024:
+                raise HTTPException(413, f"Audio asset too large: {filename}")
+            target.write_bytes(data)
+            uploaded[filename] = target
+        for track in project.tracks:
+            for clip in track.clips:
+                filename = Path(clip.asset).name
+                if filename not in uploaded or clip.asset != filename:
+                    raise HTTPException(400, f"Timeline asset was not uploaded: {filename}")
+                clip.asset = str(uploaded[filename])
+        try:
+            mix_audio_tracks(project, output)
+        except Exception as exc:
+            raise HTTPException(422, f"Audio timeline mix failed: {str(exc)[:700]}")
+    return FileResponse(output, media_type="audio/mp4", filename="rainyvid-timeline-mix.m4a")
+
+@app.post("/v1/videos/{job_id}/master")
+async def master_video(job_id: str, audio: UploadFile = File(...)):
+    if not job_id.isalnum() or len(job_id) != 32:
+        raise HTTPException(400, "Invalid render job id")
+    source = OUT / f"{job_id}.mp4"
+    if not source.is_file():
+        raise HTTPException(404, "Rendered video not found")
+    data = await audio.read()
+    if not data or len(data) > 200 * 1024 * 1024:
+        raise HTTPException(413, "Audio file is empty or exceeds 200 MB")
+    with tempfile.NamedTemporaryFile(prefix="master_audio_", suffix=".audio", dir=OUT, delete=False) as handle:
+        handle.write(data)
+        audio_path = Path(handle.name)
+    output = OUT / f"{job_id}_master.mp4"
+    try:
+        subprocess.run(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                        "-i", str(source), "-i", str(audio_path),
+                        "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy",
+                        "-c:a", "aac", "-b:a", "192k", "-af", "apad",
+                        "-shortest", "-movflags", "+faststart", str(output)],
+                       check=True, timeout=900)
+    except Exception as exc:
+        raise HTTPException(422, f"Final audio/video master failed: {str(exc)[:700]}")
+    finally:
+        audio_path.unlink(missing_ok=True)
+    return FileResponse(output, media_type="video/mp4", filename=f"rainyvid-{job_id}-master.mp4")

@@ -3,7 +3,7 @@ services:
     build:
       context: ./code-renderer
     ports:
-      - "8101:8101"
+      - "127.0.0.1:8101:8101"
     environment:
       VIDEO_OUTPUT_DIR: /data/videos
       RENDER_WORKERS: 1
@@ -20,10 +20,11 @@ services:
     build:
       context: ./speech
     ports:
-      - "8102:8102"
+      - "127.0.0.1:8102:8102"
     environment:
       AUDIO_OUTPUT_DIR: /data/audio
       HF_HOME: /models/huggingface
+      TTS_HOME: /models/tts
     volumes:
       - model-cache:/models
       - audio-data:/data/audio

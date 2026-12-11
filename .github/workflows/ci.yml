@@ -2,9 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main, "feat/**"]
-  pull_request:
     branches: [main]
+  pull_request:
+    branches: ["feat/rainyvid-foundation"]
+
+concurrency:
+  group: rainyvid-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   quality:
@@ -16,10 +20,19 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Validate top-level Node dependency tree
+        run: npm ls --depth=0
       - name: Validate Python renderer syntax
-        run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py inference/speech/app.py inference/speech/lyrics.py
+        run: python -m py_compile inference/code-renderer/app.py inference/code-renderer/blender_scene.py inference/code-renderer/hyperframes.py inference/code-renderer/timeline.py inference/code-renderer/pipeline.py inference/code-renderer/engine_policy.py inference/speech/app.py inference/speech/lyrics.py scripts/fetch-offline-models.py
       - name: Build Blender CPU renderer image
         run: docker build -t rainyvid-code-renderer ./inference/code-renderer
+      - name: Build local CPU speech worker image
+        run: docker build -t rainyvid-speech ./inference/speech
+      - name: Unit test integration adapters
+        run: docker run --rm --entrypoint python rainyvid-code-renderer -m unittest discover -s tests -v
+      - name: Smoke test integration adapters
+        run: |
+          docker run --rm --entrypoint python rainyvid-code-renderer -c "from hyperframes import build_composition; from timeline import TimelineProject; import app; html=build_composition({'prompt':'A quiet Mongolian mountain dawn','duration_seconds':4,'beats':[{'beat':'Dawn','durationSeconds':4}]}); assert 'Dawn' in html and 'data-composition-id' in html; assert TimelineProject.model_validate({'duration':4,'tracks':[]}).duration == 4; assert app.pipeline_info()['gpu_required'] is False"
       - name: Smoke test procedural 3D scene render
         shell: bash
         run: |

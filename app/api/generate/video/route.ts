@@ -8,6 +8,7 @@ const beatSchema = z.object({
   visualDirection: z.string().max(1000),
   durationSeconds: z.number().int().min(1).max(20)
 });
+const lyricSchema = z.object({ text: z.string().min(1).max(240), start: z.number().min(0), end: z.number().positive() }).refine((cue) => cue.end > cue.start, "Lyric end must be after start");
 const sceneSchema = z.object({
   environment: z.enum(["auto", "mountains", "forest", "desert", "ocean", "city", "space"]).optional(),
   cameraMotion: z.enum(["dolly", "orbit", "pan", "crane", "static"]).optional(),
@@ -23,6 +24,7 @@ const schema = z.object({
   projectType: z.enum(["story", "music", "lyrics", "short", "documentary", "explainer", "advert", "visualizer"]),
   title: z.string().max(120).optional(),
   beats: z.array(beatSchema).max(24).optional(),
+  lyrics: z.array(lyricSchema).max(500).optional(),
   resolution: z.enum(["720p", "1080p"]).optional(),
   scene: sceneSchema.optional()
 });

@@ -6,7 +6,7 @@ export async function GET(_request: Request, context: { params: Promise<{ jobId:
   const base = process.env.VIDEO_PROVIDER_MEDIA_BASE_URL;
   if (!base) return NextResponse.json({ error: "Video media server is not configured" }, { status: 503 });
   try {
-    const upstream = await fetch(`${base.replace(/\/$/, "")}/v1/videos/${jobId}`, { signal: AbortSignal.timeout(60_000) });
+    const upstream = await fetch(`${base.replace(/\/$/, "")}/v1/videos/${jobId}`, { headers: process.env.VIDEO_PROVIDER_API_KEY ? { Authorization: `Bearer ${process.env.VIDEO_PROVIDER_API_KEY}` } : {}, signal: AbortSignal.timeout(60_000) });
     if (!upstream.ok || !upstream.body) return NextResponse.json({ error: "Rendered video is not available" }, { status: upstream.status || 502 });
     return new Response(upstream.body, {
       headers: {

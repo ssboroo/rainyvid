@@ -76,7 +76,7 @@ async def align_lyrics(
 ):
     if not lyrics.strip() or len(lyrics) > 30000:
         raise HTTPException(400, "Lyrics must contain 1–30000 characters")
-    if model not in {"tiny", "base", "small", "medium", "large-v3-turbo"}:
+    if model != "small":
         raise HTTPException(400, "Unsupported faster-whisper model")
     suffix = Path(audio.filename or "audio.wav").suffix[:10] or ".wav"
     temp_path: Path | None = None
@@ -117,7 +117,7 @@ async def align_lyrics(
             "ok": True, "engine": "faster-whisper-cpu-int8 + monotonic-fuzzy-lyrics-match",
             "language": info.language, "language_probability": round(info.language_probability, 3),
             "model": model, "review_required": any(line["needs_review"] for line in output_lines),
-            "lines": output_lines, "words": matched, "lrc": "\\n".join(lrc_lines),
+            "lines": output_lines, "words": matched, "lrc": "\n".join(lrc_lines),
             "transcript_word_count": len(transcript_words),
             "matched_lyric_word_count": len(matched)
         }

@@ -1,0 +1,36 @@
+name: Windows Preview Installer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-preview-installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Validate top-level Node dependency tree
+        run: npm ls --depth=0
+      - name: Build Next.js application
+        run: npm run build
+      - name: Package Windows preview installer
+        run: npm run desktop:pack:preview
+      - name: Upload preview installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAINYVID-Windows-Preview
+          path: |
+            release/*.exe
+            release/*.blockmap
+          if-no-files-found: error
+          retention-days: 14
