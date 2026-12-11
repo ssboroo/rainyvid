@@ -1,6 +1,6 @@
 fastapi==0.115.8
 uvicorn[standard]==0.34.0
-misaki==0.9.4
+misaki[zh]==0.9.4
 num2words>=0.5.14
 spacy>=3.7,<4
 jieba>=0.42
