@@ -24,17 +24,30 @@ function toolError(error: unknown) {
 }
 
 function authorized(request: Request) {
-  const origin = request.headers.get("origin");
   const url = new URL(request.url);
-  if (origin && origin !== url.origin && origin !== process.env.RAINYVID_MCP_ALLOWED_ORIGIN) return false;
+  const loopback = (host: string) => ["127.0.0.1", "localhost", "[::1]"].includes(host);
+  const originHeader = request.headers.get("origin");
+  if (originHeader && originHeader !== process.env.RAINYVID_MCP_ALLOWED_ORIGIN) {
+    try {
+      const origin = new URL(originHeader);
+      const requestHost = new URL(url.protocol + "//" + (request.headers.get("host") || url.host));
+      const sameLocalService = loopback(origin.hostname) && loopback(requestHost.hostname)
+        && origin.port === requestHost.port && origin.protocol === requestHost.protocol;
+      if (origin.origin !== url.origin && !sameLocalService) return false;
+    } catch { return false; }
+  }
   const token = process.env.RAINYVID_MCP_TOKEN;
   if (token) {
     const supplied = Buffer.from(request.headers.get("authorization") || "");
     const expected = Buffer.from("Bearer " + token);
     return supplied.length === expected.length && timingSafeEqual(supplied, expected);
   }
-  // The desktop server listens on loopback. Public deployments must configure auth.
-  return ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+  // The desktop server listens on loopback. A local browser may use localhost
+  // or 127.0.0.1 for the same service; deployments must configure authentication.
+  try {
+    const requestHost = new URL(url.protocol + "//" + (request.headers.get("host") || url.host));
+    return loopback(requestHost.hostname);
+  } catch { return false; }
 }
 
 function createServer() {
