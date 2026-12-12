@@ -46,6 +46,9 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path $VideoSmoke)) { throw "FFmpeg libx26
 
 $env:HF_HOME = Join-Path $Runtime "models/huggingface"
 $env:HF_HUB_CACHE = Join-Path $env:HF_HOME "hub"
+# Force UTF-8 for Mongolian diagnostics on Windows ANSI code pages.
+$env:PYTHONUTF8 = "1"
+$env:PYTHONIOENCODING = "utf-8:backslashreplace"
 $env:HF_HUB_OFFLINE = "1"
 $env:TRANSFORMERS_OFFLINE = "1"
 $env:PATH = (Join-Path $Runtime "ffmpeg") + [IO.Path]::PathSeparator + $env:PATH
@@ -82,12 +85,20 @@ try {
   if ($speechHealth.service -ne "open-tts") { throw "Speech worker health response is invalid." }
   $voices = Invoke-RestMethod "http://127.0.0.1:8102/v1/voices" -TimeoutSec 300
   if ($voices.voices.Count -lt 2) { throw "Mongolian VITS speaker metadata did not load from the offline cache." }
-  $body = @{ text="Сайн байна уу. RAINYVID бүрэн offline горимд ажиллаж байна."; language="mn"; voice="speaker_0"; format="wav" } | ConvertTo-Json
-  $tts = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/speech/synthesize" -Method Post -ContentType "application/json" -Body $body -TimeoutSec 300
-  if (-not $tts.job_id) { throw "Mongolian VITS synthesis did not return an audio job." }
-  $AudioFile = Join-Path $Smoke "mongolian-tts.wav"
-  Invoke-WebRequest -Uri ("http://127.0.0.1:8102/v1/audio/" + $tts.job_id) -OutFile $AudioFile -TimeoutSec 60
-  if ((Get-Item $AudioFile).Length -lt 2048) { throw "Mongolian TTS output is unexpectedly small." }
+  $MongolianSamples = @(
+    @{ text="Сайн байна уу."; voice="default"; file="mongolian-tts-1.wav" },
+    @{ text="RAINYVID Монгол хэлний offline дуу хоолойн шалгалт."; voice="speaker_0"; file="mongolian-tts-2.wav" },
+    @{ text="Дараалсан render болон narration хэвийн ажиллаж байна."; voice="speaker_1"; file="mongolian-tts-3.wav" }
+  )
+  foreach ($sample in $MongolianSamples) {
+    $body = @{ text=$sample.text; language="mn"; voice=$sample.voice; format="wav" } | ConvertTo-Json -Compress
+    $tts = Invoke-RestMethod -Uri "http://127.0.0.1:8102/v1/speech/synthesize" -Method Post -ContentType "application/json; charset=utf-8" -Body $body -TimeoutSec 300
+    if (-not $tts.job_id) { throw "Mongolian VITS synthesis did not return an audio job for $($sample.voice)." }
+    $AudioFile = Join-Path $Smoke $sample.file
+    Invoke-WebRequest -Uri ("http://127.0.0.1:8102/v1/audio/" + $tts.job_id) -OutFile $AudioFile -TimeoutSec 60
+    if ((Get-Item $AudioFile).Length -lt 2048) { throw "Mongolian TTS output is unexpectedly small for $($sample.voice)." }
+  }
+  Write-Host "Three sequential Mongolian VITS offline syntheses passed." -ForegroundColor Green
   Stop-Process -Id $Speech.Id -Force
   Start-Sleep -Seconds 2
   $Speech = Start-Process -FilePath $SpeechExe -PassThru -WindowStyle Hidden -RedirectStandardError (Join-Path $Smoke "speech-stderr.log")
