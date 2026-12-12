@@ -6,6 +6,7 @@ services:
       - "127.0.0.1:8101:8101"
     environment:
       VIDEO_OUTPUT_DIR: /data/videos
+      SPEECH_WORKER_URL: http://speech:8102
       RENDER_WORKERS: 1
       VIDEO_RENDER_BACKEND: blender
       BLENDER_BIN: /usr/bin/blender

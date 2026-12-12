@@ -31,20 +31,29 @@ const STORY_ARC = [
 ] as const;
 
 function allocateDurations(total: number, count: number): number[] {
-  const weights = [0.12, 0.14, 0.14, 0.24, 0.18, 0.18].slice(0, count);
-  const sum = weights.reduce((a, b) => a + b, 0);
-  const values = weights.map(w => Math.max(2, Math.floor(total * w / sum)));
-  values[values.length - 1] += total - values.reduce((a, b) => a + b, 0);
-  return values;
+  const base = Math.floor(total / count);
+  const remainder = total % count;
+  return Array.from({ length: count }, (_, index) => base + (index < remainder ? 1 : 0));
 }
 
 export function createStoryboard(input: ProjectInput): StoryboardPlan {
-  const count = input.type === "lyrics" ? 4 : input.type === "music" || input.type === "visualizer" ? 5 : 6;
+  const preferredCount = input.type === "lyrics" ? 4 : input.type === "music" || input.type === "visualizer" ? 5 : 6;
+  const count = Math.min(input.durationSeconds, 6, Math.max(preferredCount, Math.ceil(input.durationSeconds / 20)));
   const durations = allocateDurations(input.durationSeconds, count);
+  const storyParts = input.idea.split(/\n+|(?<=[.!?。])\s+/).map(part => part.trim()).filter(Boolean);
+  const mongolian = input.language.toLowerCase() === "mongolian" || input.language.toLowerCase() === "mn";
+  const localized = [
+    ["Эхлэл", "Үзэгчийн анхаарлыг татах эхлэл.", "Санааны хамгийн тод дүрсээр эхэл."],
+    ["Орчин", "Гол дүр, орчин, нөхцөл байдлыг танилцуул.", "Өргөн кадраар орчныг харуул."],
+    ["Үйл явдал", "Гол үйл явдлыг эхлүүл.", "Камер болон гэрлээр өөрчлөлтийг илэрхийл."],
+    ["Өрнөл", "Үйл явдлыг цааш хөгжүүл.", "Ойрын болон өргөн кадрыг ээлжлүүл."],
+    ["Эргэлт", "Чухал өөрчлөлтийг харуул.", "Шинэ мэдээллийг тод кадраар илэрхийл."],
+    ["Төгсгөл", "Өгүүлэмжийг дуусга.", "Сүүлчийн кадраар гол санааг бататга."]
+  ];
   const beats = STORY_ARC.slice(0, count).map((item, index) => ({
-    beat: item.beat,
-    purpose: item.purpose,
-    visualDirection: item.visualDirection,
+    beat: mongolian ? localized[index][0] : item.beat,
+    purpose: mongolian ? localized[index][1] : item.purpose,
+    visualDirection: ((storyParts[Math.min(storyParts.length - 1, Math.floor(index * storyParts.length / count))] || input.idea).slice(0, 750) + " — " + (mongolian ? localized[index][2] : item.visualDirection)),
     narrationDirection: item.narrationDirection,
     durationSeconds: durations[index]
   }));

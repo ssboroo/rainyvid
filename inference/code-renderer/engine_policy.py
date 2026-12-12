@@ -86,10 +86,10 @@ def select_engine(request: dict[str, Any], configured_backend: str = "auto") -> 
     elif project_type in {"lyrics", "music", "advert", "explainer", "visualizer"} and hyperframes:
         backend = "hyperframes"
         reason = "Motion-graphics project; HTML/CSS renderer avoids full 3D frame rendering"
-    elif blender and any(term in prompt for term in (
+    elif blender and ((request.get("scene") or {}).get("environment", "auto") != "auto" or any(term in prompt for term in (
         "cinematic", "mountain", "mountains", "forest", "desert", "ocean",
         "space", "landscape", "3d", "уул", "ой", "цөл", "далай", "сансар",
-    )):
+    ))):
         backend = "blender"
         reason = "Environment-heavy shot; Blender scene backend is available"
     elif hyperframes and project_type in {"story", "short", "documentary"}:

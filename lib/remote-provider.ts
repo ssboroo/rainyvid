@@ -1,7 +1,7 @@
 import { assertProviderMayRun } from "@/lib/provider-policy";
 
 type RemoteResult = { provider: string; status: number; data: unknown };
-type VideoBeat = { beat: string; purpose: string; visualDirection: string; durationSeconds: number };
+type VideoBeat = { beat: string; purpose: string; visualDirection: string; durationSeconds: number; referenceImage?: string };
 type VideoLyric = { text: string; start: number; end: number };
 type VideoScene = {
   environment?: "auto" | "mountains" | "forest" | "desert" | "ocean" | "city" | "space";
@@ -27,7 +27,10 @@ async function postJson(url: string, token: string | undefined, payload: unknown
   const raw = await response.text();
   let data: unknown;
   try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 1000) }; }
-  if (!response.ok) throw new Error(`Remote provider returned HTTP ${response.status}`);
+  if (!response.ok) {
+    const detail = data && typeof data === "object" && "detail" in data ? JSON.stringify(data.detail).slice(0, 600) : "";
+    throw new Error(`Remote provider returned HTTP ${response.status}${detail ? ": " + detail : ""}`);
+  }
   return { provider, status: response.status, data };
 }
 
@@ -61,7 +64,7 @@ export async function getVideoJob(jobId: string): Promise<RemoteResult> {
 
 export async function submitVideoJob(input: {
   prompt: string; durationSeconds: number; aspectRatio: string; language: string; projectType: string;
-  title?: string; beats?: VideoBeat[]; lyrics?: VideoLyric[]; resolution?: "720p" | "1080p"; scene?: VideoScene;
+  title?: string; beats?: VideoBeat[]; referenceImage?: string; lyrics?: VideoLyric[]; resolution?: "720p" | "1080p"; computeProfile?: "auto" | "eco" | "balanced" | "quality"; narration?: { text: string; language: "mn" | "en" | "zh" }; scene?: VideoScene;
 }): Promise<RemoteResult> {
   guard("VIDEO");
   return postJson(required("VIDEO_PROVIDER_URL"), process.env.VIDEO_PROVIDER_API_KEY, {
@@ -70,10 +73,13 @@ export async function submitVideoJob(input: {
     aspect_ratio: input.aspectRatio,
     language: input.language,
     project_type: input.projectType,
-    title: input.title,
-    beats: input.beats,
-    lyrics: input.lyrics,
+    title: input.title || "RAINYVID",
+    beats: input.beats || [],
+    reference_image: input.referenceImage,
+    lyrics: input.lyrics || [],
     resolution: input.resolution || "720p",
+    compute_profile: input.computeProfile || "auto",
+    narration: input.narration,
     scene: input.scene ? {
       environment: input.scene.environment || "auto",
       camera_motion: input.scene.cameraMotion || "dolly",

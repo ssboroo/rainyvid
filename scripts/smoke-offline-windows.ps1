@@ -124,8 +124,62 @@ try {
   Wait-LocalPort 8102
   $Page = Invoke-WebRequest -Uri "http://127.0.0.1:3210/" -TimeoutSec 60
   if ($Page.StatusCode -ne 200 -or $Page.Content -notmatch "RAINYVID") { throw "Packaged Electron app did not serve the local RAINYVID UI." }
+  # Exercise the exact video request used by the installed application.
+  function Test-VideoRender($Payload, [string]$FileName, [bool]$ExpectNarration) {
+    $RequestJson = $Payload | ConvertTo-Json -Depth 10 -Compress
+    $VideoJob = Invoke-RestMethod "http://127.0.0.1:3210/api/generate/video" -Method Post -ContentType "application/json; charset=utf-8" -Body $RequestJson -TimeoutSec 60
+    $JobId = $VideoJob.data.job_id
+    if ($JobId -notmatch '^[a-f0-9]{32}$') { throw "Video API did not return a render job ID." }
+    $Deadline = (Get-Date).AddMinutes(15)
+    do {
+      Start-Sleep -Seconds 3
+      $VideoStatus = Invoke-RestMethod "http://127.0.0.1:3210/api/generate/video/$JobId" -TimeoutSec 30
+      Write-Host "Video render: $($VideoStatus.status) $($VideoStatus.progress)%"
+      if ($VideoStatus.status -eq "failed") { throw "Video API render failed: $($VideoStatus.error)" }
+    } until ($VideoStatus.status -eq "completed" -or (Get-Date) -ge $Deadline)
+    if ($VideoStatus.status -ne "completed") { throw "Video API render exceeded the smoke-test deadline." }
+    $RenderedFile = Join-Path $Smoke $FileName
+    $VideoUrl = "http://127.0.0.1:3210$($VideoStatus.videoUrl)"
+    Invoke-WebRequest $VideoUrl -OutFile $RenderedFile -TimeoutSec 60
+    $Probe = (& $Ffprobe -v error -show_entries stream=codec_name,codec_type,width,height -show_entries format=duration -of json $RenderedFile | ConvertFrom-Json)
+    $VideoStream = $Probe.streams | Where-Object { $_.codec_type -eq "video" } | Select-Object -First 1
+    if ($LASTEXITCODE -ne 0 -or $VideoStream.codec_name -ne "h264" -or $VideoStream.width -ne 1280 -or $VideoStream.height -ne 720 -or [double]$Probe.format.duration -lt ($Payload.durationSeconds - 0.1)) { throw "Installed app returned an invalid MP4." }
+    if ($ExpectNarration -and -not ($Probe.streams | Where-Object { $_.codec_type -eq "audio" -and $_.codec_name -eq "aac" })) { throw "Storyboard MP4 is missing its narration." }
+    $Range = Invoke-WebRequest $VideoUrl -Headers @{ Range = "bytes=0-1023" } -TimeoutSec 30
+    if ($Range.StatusCode -ne 206 -or $Range.RawContentLength -ne 1024) { throw "Video seeking/partial content failed." }
+    Write-Host "Installed app produced verified MP4: $FileName" -ForegroundColor Green
+  }
+  Test-VideoRender @{
+    prompt="A cinematic mountain landscape at sunset"; title="Windows video smoke";
+    durationSeconds=3; aspectRatio="16:9"; language="Mongolian"; projectType="story";
+    resolution="720p"; computeProfile="eco"; scene=@{ environment="mountains"; cameraMotion="dolly"; atmosphere="clear" }
+  } "installed-video.mp4" $false
+
   $VoiceApi = Invoke-RestMethod -Uri "http://127.0.0.1:3210/api/voices" -TimeoutSec 300
   if (-not $VoiceApi.ok -or $VoiceApi.voices.Count -lt 2) { throw "Packaged UI-to-speech voice API smoke test failed." }
+
+  # Two real reference images and offline narration must render through the same public endpoint.
+  Add-Type -AssemblyName System.Drawing
+  function New-ReferenceImage([System.Drawing.Color]$Color) {
+    $Bitmap = [System.Drawing.Bitmap]::new(320, 180)
+    $Graphics = [System.Drawing.Graphics]::FromImage($Bitmap)
+    $Memory = [System.IO.MemoryStream]::new()
+    try {
+      $Graphics.Clear($Color)
+      $Bitmap.Save($Memory, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+      return "data:image/jpeg;base64," + [Convert]::ToBase64String($Memory.ToArray())
+    } finally {
+      $Graphics.Dispose(); $Bitmap.Dispose(); $Memory.Dispose()
+    }
+  }
+  $Reference1 = New-ReferenceImage ([System.Drawing.Color]::Red)
+  $Reference2 = New-ReferenceImage ([System.Drawing.Color]::Blue)
+  Test-VideoRender @{
+    prompt="A two scene storyboard with reference images"; title="Reference story";
+    durationSeconds=4; aspectRatio="16:9"; language="Mongolian"; projectType="story"; resolution="720p"; computeProfile="eco";
+    beats=@(@{beat="Opening"; purpose="First scene"; visualDirection="First scene"; durationSeconds=2; referenceImage=$Reference1}, @{beat="Ending"; purpose="Second scene"; visualDirection="Second scene"; durationSeconds=2; referenceImage=$Reference2});
+    narration=@{ text="Сайн байна уу."; language="mn" }
+  } "installed-story.mp4" $true
   Remove-Item Env:RAINYVID_SMOKE_TEST -ErrorAction SilentlyContinue
   Write-Host "Installed offline smoke passed: Inno Setup bundle, Blender CPU, FFmpeg/libx264, Mongolian VITS, Kokoro English/Mandarin and faster-whisper." -ForegroundColor Green
 } catch {

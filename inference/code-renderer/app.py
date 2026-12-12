@@ -1,19 +1,25 @@
 """RAINYVID procedural code-video renderer. CPU-only; no model weights or GPU."""
+import base64
+import io
 import json
 import math
 import os
 import shutil
 import random
+import re
 import subprocess
+import sys
+import time
 import tempfile
 import threading
 import uuid
+from urllib.request import Request, build_opener, ProxyHandler
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -36,6 +42,7 @@ class Beat(BaseModel):
     purpose: str = Field(default="", max_length=500)
     visualDirection: str = Field(default="", max_length=1000)
     durationSeconds: int = Field(default=5, ge=1, le=20)
+    referenceImage: str | None = Field(default=None, max_length=2_800_000)
 
 class SceneDescription(BaseModel):
     environment: Literal["auto", "mountains", "forest", "desert", "ocean", "city", "space"] = "auto"
@@ -48,6 +55,11 @@ class LyricCue(BaseModel):
     text: str = Field(min_length=1, max_length=240)
     start: float = Field(ge=0, le=7200)
     end: float = Field(gt=0, le=7200)
+
+class Narration(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+    language: Literal["mn", "en", "zh"] = "mn"
+
 
 class RenderRequest(BaseModel):
     prompt: str = Field(min_length=8, max_length=8000)
@@ -62,12 +74,17 @@ class RenderRequest(BaseModel):
     resolution: str = Field(default="720p", pattern="^(720p|1080p)$")
     compute_profile: Literal["auto", "eco", "balanced", "quality"] = "auto"
     scene: SceneDescription = Field(default_factory=SceneDescription)
+    narration: Narration | None = None
+    reference_image: str | None = Field(default=None, max_length=2_800_000)
 
 def font(size: int, bold: bool = False):
-    candidates = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]
+    candidates = [
+        Path(os.getenv("WINDIR", "C:/Windows")) / "Fonts" / ("arialbd.ttf" if bold else "arial.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu") / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")
+    ]
     for candidate in candidates:
         if Path(candidate).exists():
-            return ImageFont.truetype(candidate, size)
+            return ImageFont.truetype(str(candidate), size)
     return ImageFont.load_default()
 
 def make_backdrop(t: float, seed: int, width: int, height: int):
@@ -89,13 +106,53 @@ def make_backdrop(t: float, seed: int, width: int, height: int):
     arr += noise
     return Image.fromarray(np.uint8(np.clip(arr, 0, 255))).convert("RGB")
 
-def draw_frame(request: RenderRequest, frame: int, width: int, height: int, seed: int):
+def scene_at(request: RenderRequest, t: float):
+    if not request.beats:
+        return 0, t / request.duration_seconds, Beat(beat=request.title, purpose=request.prompt[:500], visualDirection=request.prompt[:1000])
+    weight = sum(beat.durationSeconds for beat in request.beats)
+    position = t / request.duration_seconds * weight
+    elapsed = 0
+    for index, beat in enumerate(request.beats):
+        if position < elapsed + beat.durationSeconds or index == len(request.beats) - 1:
+            return index, max(0.0, min(1.0, (position - elapsed) / beat.durationSeconds)), beat
+        elapsed += beat.durationSeconds
+    raise RuntimeError("No storyboard scene")
+
+
+def load_references(request: RenderRequest) -> dict[int, Image.Image]:
+    def decode(reference: str) -> Image.Image:
+        if not reference.startswith("data:image/jpeg;base64,"):
+            raise ValueError("Invalid reference image format")
+        data = base64.b64decode(reference.split(",", 1)[1], validate=True)
+        with Image.open(io.BytesIO(data), formats=["JPEG"]) as image:
+            if image.width * image.height > 12_000_000:
+                raise ValueError("Reference image dimensions are too large")
+            picture = ImageOps.exif_transpose(image).convert("RGB")
+            picture.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+            return picture
+
+    total = len(request.reference_image or "") + sum(len(beat.referenceImage or "") for beat in request.beats)
+    if total > 12_000_000:
+        raise ValueError("Total reference size is too large")
+    shared = decode(request.reference_image) if request.reference_image else None
+    pictures = {index: shared for index in range(max(1, len(request.beats))) if shared is not None}
+    for index, beat in enumerate(request.beats):
+        if beat.referenceImage:
+            pictures[index] = decode(beat.referenceImage)
+    return pictures
+
+
+def draw_frame(request: RenderRequest, frame: int, width: int, height: int, seed: int, references: dict[int, Image.Image]):
     t = frame / FPS
-    duration = request.duration_seconds
-    scene_count = max(1, len(request.beats))
-    scene_index = min(scene_count - 1, int(t / duration * scene_count))
-    beat = request.beats[scene_index] if request.beats else Beat(beat=request.title, purpose=request.prompt, visualDirection=request.prompt)
-    local_t = (t / duration * scene_count) % 1.0
+    scene_index, local_t, beat = scene_at(request, t)
+    if scene_index in references:
+        zoom = 1.0 + 0.12 * local_t
+        scaled_width = max(width, int(width * zoom))
+        scaled_height = max(height, int(height * zoom))
+        image = ImageOps.fit(references[scene_index], (scaled_width, scaled_height), Image.Resampling.LANCZOS)
+        left = (scaled_width - width) // 2
+        top = (scaled_height - height) // 2
+        return image.crop((left, top, left + width, top + height))
     image = make_backdrop(t, seed + scene_index * 7919, width, height)
     # Cinematic parallax: a soft, drifting skyline built from procedural geometry.
     draw = ImageDraw.Draw(image, "RGBA")
@@ -170,6 +227,31 @@ def detect_environment(req: RenderRequest) -> str:
             return environment
     return "city"
 
+def start_external(command, **kwargs):
+    # Frozen Windows workers inherit a PyInstaller DLL lookup directory.
+    # Blender and FFmpeg must load their own libraries instead.
+    if sys.platform == "win32" and getattr(sys, "frozen", False):
+        import ctypes
+        ctypes.windll.kernel32.SetDllDirectoryW(None)
+        try:
+            return subprocess.Popen(command, **kwargs)
+        finally:
+            ctypes.windll.kernel32.SetDllDirectoryW(str(sys._MEIPASS))
+    return subprocess.Popen(command, **kwargs)
+
+
+def encode_frames(command, timeout):
+    with start_external(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) as process:
+        try:
+            _, stderr = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.communicate()
+            raise RuntimeError("FFmpeg encoding timed out")
+        if process.returncode:
+            raise RuntimeError("FFmpeg encoding failed: " + stderr.decode("utf-8", errors="replace")[-1500:])
+
+
 def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, height: int, policy: dict[str, Any]):
     blender_bin = os.getenv("BLENDER_BIN", "blender")
     executable = blender_bin if Path(blender_bin).is_file() else shutil.which(blender_bin)
@@ -180,83 +262,139 @@ def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, heig
         scene_data["environment"] = detect_environment(req)
     payload = req.model_dump()
     payload["scene"] = scene_data
-    payload["width"], payload["height"] = width, height
+    preview = policy["profile"] == "eco"
+    render_fps = 8 if preview else FPS
+    payload["width"], payload["height"] = (width // 2, height // 2) if preview else (width, height)
     payload["compute_profile"] = policy["profile"]
     payload["render_samples"] = int(os.getenv("BLENDER_SAMPLES", str(policy["render_settings"]["samples"])))
     request_file = temp / "scene.json"
     request_file.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     script = Path(__file__).with_name("blender_scene.py")
-    frames = req.duration_seconds * FPS
+    frames = req.duration_seconds * render_fps
     threads = max(1, min(policy["workers"], int(os.getenv("RENDER_THREADS", str(policy["workers"])))))
     with lock:
-        jobs[job_id].update(status="rendering", progress=3, engine="Blender Cycles CPU", environment=scene_data["environment"])
+        jobs[job_id].update(status="rendering", progress=3, engine="Blender Cycles CPU", environment=scene_data["environment"], frames_total=frames, frames_done=0)
     command = [
         str(executable), "--background", "--factory-startup", "--threads", str(threads),
         "--python-exit-code", "1", "--python", str(script), "--",
         "--request", str(request_file), "--output", str(temp),
-        "--frames", str(frames), "--fps", str(FPS), "--threads", str(threads)
+        "--frames", str(frames), "--fps", str(render_fps), "--threads", str(threads)
     ]
-    result = subprocess.run(command, check=False, capture_output=True, text=True,
-                            timeout=max(900, req.duration_seconds * 120))
-    if result.returncode != 0:
-        detail = (result.stderr or result.stdout or "Blender exited with an unknown error")[-3000:]
+    deadline = time.monotonic() + max(900, req.duration_seconds * 120)
+    log_path = temp / "blender.log"
+    with log_path.open("wb") as log, start_external(command, stdout=log, stderr=subprocess.STDOUT) as process:
+        while process.poll() is None:
+            if time.monotonic() >= deadline:
+                process.kill()
+                process.wait()
+                raise RuntimeError("Blender render timed out. Try a shorter video or the fast profile.")
+            completed = len(list(temp.glob("frame_*.png")))
+            with lock:
+                jobs[job_id].update(frames_done=completed, progress=min(87, 3 + int(completed / frames * 84)))
+            time.sleep(1)
+    if process.returncode:
+        detail = log_path.read_bytes()[-3000:].decode("utf-8", errors="replace")
         raise RuntimeError("Blender CPU render failed: " + detail)
+    if len(list(temp.glob("frame_*.png"))) != frames:
+        raise RuntimeError("Blender did not produce all requested frames.")
     with lock:
-        jobs[job_id]["progress"] = 88
-    output = OUT / f"{job_id}.mp4"
-    subprocess.run([
-        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-framerate", str(FPS), "-start_number", "1",
-        "-i", str(temp / "frame_%04d.png"),
+        jobs[job_id].update(progress=88, frames_done=frames, status="encoding")
+    output = OUT / f"{job_id}.partial.mp4"
+    encode_frames([
+        os.getenv("FFMPEG_BINARY", "ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
+        "-framerate", str(render_fps), "-start_number", "1",
+        "-i", str(temp / "frame_%04d.png"), "-vf", f"scale={width}:{height},fps={FPS}",
         "-c:v", "libx264", "-preset", policy["render_settings"]["ffmpeg_preset"], "-crf", str(policy["render_settings"]["crf"]),
         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)
-    ], check=True, timeout=max(180, req.duration_seconds * 45))
+    ], timeout=max(180, req.duration_seconds * 45))
     return output, scene_data["environment"]
+
+def finish_render(job_id: str, request: RenderRequest, output: Path, temp: Path, **metadata):
+    if request.narration:
+        base = os.getenv("SPEECH_WORKER_URL", "").rstrip("/")
+        if not base:
+            raise RuntimeError("Offline speech worker URL is not configured")
+        with lock:
+            jobs[job_id].update(status="narrating", progress=92)
+        payload = request.narration.model_dump()
+        payload["format"] = "wav"
+        payload["voice"] = "default"
+        req = Request(base + "/v1/speech/synthesize", data=json.dumps(payload).encode("utf-8"), headers={"Content-Type": "application/json"})
+        opener = build_opener(ProxyHandler({}))
+        try:
+            with opener.open(req, timeout=300) as response:
+                result = json.load(response)
+            audio_id = result.get("job_id", "")
+            if not re.fullmatch(r"[a-f0-9]{32}", audio_id):
+                raise RuntimeError("Narration worker returned an invalid job ID")
+            audio_file = temp / "narration.wav"
+            with opener.open(base + "/v1/audio/" + audio_id, timeout=60) as response, audio_file.open("wb") as handle:
+                shutil.copyfileobj(response, handle)
+        except Exception as exc:
+            raise RuntimeError("Narration synthesis failed: " + str(exc)) from exc
+        master = temp / "master.mp4"
+        with lock:
+            jobs[job_id].update(status="encoding", progress=97)
+        encode_frames([os.getenv("FFMPEG_BINARY", "ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
+                       "-i", str(output), "-i", str(audio_file), "-map", "0:v:0", "-map", "1:a:0",
+                       "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-af", "apad", "-shortest",
+                       "-movflags", "+faststart", str(master)], timeout=180)
+        output = master
+    output.replace(OUT / f"{job_id}.mp4")
+    with lock:
+        jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", duration_seconds=request.duration_seconds, **metadata)
+
 
 def render(job_id: str, req: RenderRequest):
     temp = OUT / f"{job_id}_frames"
-    temp.mkdir(exist_ok=True)
     try:
+        temp.mkdir(exist_ok=True)
         sizes = {"720p": {"16:9": (1280,720), "9:16": (720,1280), "1:1": (960,960)}, "1080p": {"16:9": (1920,1080), "9:16": (1080,1920), "1:1": (1440,1440)}}
         width, height = sizes[req.resolution][req.aspect_ratio]
         total = req.duration_seconds * FPS
         policy = select_engine(req.model_dump(), os.getenv("VIDEO_RENDER_BACKEND", "auto").lower())
+        references = load_references(req)
         backend = policy["backend"]
+        # A multi-scene storyboard uses individual image assets and durations.
+        if references or len(req.beats) > 1:
+            backend = "pillow"
         with lock:
             jobs[job_id].update(engine=backend, profile=policy["profile"], workers=policy["workers"], render_settings=policy["render_settings"], engine_reason=policy["reason"], available_ram_bytes=policy["available_ram_bytes"])
         if backend == "hyperframes":
-            output = OUT / f"{job_id}.mp4"
+            output = OUT / f"{job_id}.partial.mp4"
             result = render_hyperframes(req.model_dump(), output, temp)
-            with lock:
-                jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", width=width, height=height, duration_seconds=req.duration_seconds, engine=result["engine"])
+            finish_render(job_id, req, output, temp, width=width, height=height, engine=result["engine"])
             return
         if backend == "blender":
             output, environment = render_blender(job_id, req, temp, width, height, policy)
-            with lock:
-                jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", width=width, height=height, duration_seconds=req.duration_seconds, engine="Blender Cycles CPU", environment=environment)
+            finish_render(job_id, req, output, temp, width=width, height=height, engine="Blender Cycles CPU", environment=environment)
             return
+        with lock:
+            jobs[job_id].update(status="rendering", progress=1, frames_total=total, frames_done=0)
+        preview = policy["profile"] == "eco"
+        frame_width, frame_height = (width // 2, height // 2) if preview else (width, height)
         for frame in range(total):
-            img = draw_frame(req, frame, width, height, int(job_id[:8], 16))
+            img = draw_frame(req, frame, frame_width, frame_height, int(job_id[:8], 16), references)
             img.save(temp / f"{frame:06d}.jpg", quality=policy["render_settings"]["jpeg_quality"], optimize=False)
             if frame % FPS == 0:
                 with lock:
-                    jobs[job_id]["progress"] = min(90, int(frame / total * 90))
-        output = OUT / f"{job_id}.mp4"
-        subprocess.run([
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-framerate", str(FPS), "-i", str(temp / "%06d.jpg"),
+                    jobs[job_id].update(progress=min(90, int((frame + 1) / total * 90)), frames_done=frame + 1)
+        output = OUT / f"{job_id}.partial.mp4"
+        with lock:
+            jobs[job_id].update(status="encoding", progress=90, frames_done=total)
+        encode_frames([
+            os.getenv("FFMPEG_BINARY", "ffmpeg"), "-y", "-hide_banner", "-loglevel", "error",
+            "-framerate", str(FPS), "-i", str(temp / "%06d.jpg"), "-vf", f"scale={width}:{height}",
             "-c:v", "libx264", "-preset", policy["render_settings"]["ffmpeg_preset"], "-crf", str(policy["render_settings"]["crf"]),
             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)
-        ], check=True, timeout=max(180, req.duration_seconds * 45))
-        with lock:
-            jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", width=width, height=height, duration_seconds=req.duration_seconds)
+        ], timeout=max(180, req.duration_seconds * 45))
+        finish_render(job_id, req, output, temp, width=width, height=height)
     except Exception as exc:
         with lock:
             jobs[job_id].update(status="failed", error=str(exc)[:1200], progress=0)
     finally:
-        for item in temp.glob("*"):
-            item.unlink(missing_ok=True)
-        temp.rmdir()
+        shutil.rmtree(temp, ignore_errors=True)
+        (OUT / f"{job_id}.partial.mp4").unlink(missing_ok=True)
 
 @app.get("/health")
 def health():
@@ -288,13 +426,17 @@ def get_job(job_id: str):
     with lock:
         result = jobs.get(job_id)
     if result is None:
+        if re.fullmatch(r"[a-f0-9]{32}", job_id) and (OUT / f"{job_id}.mp4").is_file():
+            return {"job_id": job_id, "status": "completed", "progress": 100, "video_url": f"/v1/videos/{job_id}"}
         raise HTTPException(404, "Job not found")
     return result
 
 @app.get("/v1/videos/{job_id}")
 def get_video(job_id: str):
+    if not re.fullmatch(r"[a-f0-9]{32}", job_id):
+        raise HTTPException(404, "Video not ready")
     path = OUT / f"{job_id}.mp4"
-    if not path.exists():
+    if not path.is_file():
         raise HTTPException(404, "Video not ready")
     return FileResponse(path, media_type="video/mp4", filename=f"rainyvid-{job_id}.mp4")
 

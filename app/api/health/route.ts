@@ -8,7 +8,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     app: "RAINYVID",
-    version: "0.2.0",
+    version: "0.2.1",
     mode: "cloud-first-provider-adapters",
     inference: {
       localGpuRequired: false,
