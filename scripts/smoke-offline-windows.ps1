@@ -138,6 +138,7 @@ try {
       if ($VideoStatus.status -eq "failed") { throw "Video API render failed: $($VideoStatus.error)" }
     } until ($VideoStatus.status -eq "completed" -or (Get-Date) -ge $Deadline)
     if ($VideoStatus.status -ne "completed") { throw "Video API render exceeded the smoke-test deadline." }
+    if ($VideoStatus.progress -ne 100 -or $VideoStatus.created_at -le 0 -or $VideoStatus.finished_at -lt $VideoStatus.created_at -or $VideoStatus.duration_seconds -ne $Payload.durationSeconds) { throw "Video render progress/timing metadata is invalid." }
     $RenderedFile = Join-Path $Smoke $FileName
     $VideoUrl = "http://127.0.0.1:3210$($VideoStatus.videoUrl)"
     Invoke-WebRequest $VideoUrl -OutFile $RenderedFile -TimeoutSec 60

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Download, Film, Layers3, Play, RefreshCw, Sparkles, Plus, ImagePlus, ChevronUp, ChevronDown, X } from "lucide-react";
+import { Download, Film, Layers3, Play, RefreshCw, Sparkles, Plus, ImagePlus, ChevronUp, ChevronDown, X, Clock3, Gauge, CheckCircle2, LoaderCircle, Clapperboard, Mic2, Settings2, MonitorPlay, ImageIcon, Timer, WandSparkles, CircleAlert, Cpu } from "lucide-react";
 import { VIDEO_TYPES, type VideoType } from "@/lib/video-types";
-import { useVideoRender } from "@/lib/use-video-render";
+import { formatRenderTime, useVideoRender } from "@/lib/use-video-render";
 import type { StoryboardPlan } from "@/lib/story-engine";
 
 const scenes = [
@@ -60,7 +60,7 @@ export default function Home() {
   const [narration, setNarration] = useState("");
   const [narrationLanguage, setNarrationLanguage] = useState("mn");
   const effectiveDuration = storyScenes.length ? storyScenes.reduce((sum, scene) => sum + scene.seconds, 0) : duration;
-  const { state, busy, submit, reconnect } = useVideoRender("rainyvid.quick-render.v1");
+  const { state, busy, submit, reconnect, elapsed, remaining } = useVideoRender("rainyvid.quick-render.v1");
 
   const labels = {
     idle: "Видео үүсгэхэд бэлэн",
@@ -73,8 +73,15 @@ export default function Home() {
     failed: "Видео үүсгэхэд алдаа гарлаа",
     disconnected: "Рэндэртэй холбогдож чадсангүй"
   };
-  const field = "mt-2 w-full rounded-xl border border-white/15 bg-[#14191d] px-3 py-3 text-sm text-white outline-none focus:border-[#b8f36b]";
+  const field = "mt-2 w-full rounded-xl border border-white/10 bg-[#0d1115] px-3.5 py-3 text-sm text-white outline-none transition focus:border-[#b8f36b]/70 focus:ring-2 focus:ring-[#b8f36b]/10";
   const projectTitle = title.trim() || "Миний видео";
+  const stage = state.status === "completed" ? 3 : state.status === "encoding" || state.status === "narrating" ? 2 : state.status === "rendering" ? 1 : 0;
+  const renderSteps = [
+    { name: "Эхлүүлэх", Icon: Clock3 },
+    { name: "Дүрс", Icon: Clapperboard },
+    { name: "MP4", Icon: state.status === "narrating" ? Mic2 : Film },
+    { name: "Бэлэн", Icon: CheckCircle2 }
+  ];
 
   function updateScene(id: string, patch: Partial<StoryScene>) {
     setStoryScenes(previous => previous.map(scene => scene.id === id ? { ...scene, ...patch } : scene));
@@ -126,18 +133,18 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-[#0d1012] px-5 pb-12 text-white md:px-10">
-      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-b border-white/10 py-5">
-        <Link href="/" className="flex items-center gap-3 text-lg font-semibold tracking-widest"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#b8f36b] text-black"><Film size={22}/></span>RAINY<span className="-ml-3 text-[#b8f36b]">VID</span></Link>
+    <main className="min-h-screen bg-[radial-gradient(ellipse_at_top_right,#1d2c25_0%,#0c1116_38%,#090c10_72%)] px-5 pb-12 text-white md:px-10">
+      <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 border-b border-white/10 py-5">
+        <Link href="/" className="flex items-center gap-3 text-lg font-semibold tracking-widest"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#b8f36b] text-black shadow-[0_0_28px_#b8f36b33]"><Clapperboard size={24}/></span>RAINY<span className="-ml-3 text-[#b8f36b]">VID</span></Link>
         <Link href="/editor" className="flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm hover:border-[#b8f36b]"><Layers3 size={17}/> Дэлгэрэнгүй студи</Link>
       </header>
 
-      <section className="mx-auto max-w-6xl py-9 md:py-14">
-        <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Видео үүсгэх</h1>
+      <section className="mx-auto max-w-7xl py-9 md:py-12">
+        <div className="flex items-center gap-4"><div className="grid h-14 w-14 place-items-center rounded-2xl border border-[#b8f36b]/20 bg-[#b8f36b]/10 text-[#b8f36b]"><WandSparkles size={30}/></div><div><h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Видео үүсгэх</h1><div className="mt-2 flex items-center gap-2 text-xs text-[#b8f36b]"><Cpu size={15}/> Offline Studio · v0.2.2</div></div></div>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/60">Санаагаа бичиж, орчин болон хугацаагаа сонгоод хөдөлгөөнт 2D эсвэл 3D MP4 видео үүсгэнэ. Офлайн CPU рэндэр нь бэлэн 3D орчны геометр болон хөдөлгөөнт дүрс ашигладаг. Эхлээд 3 секундийн хурдан горимыг туршаарай.</p>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
-          <form className="space-y-5 rounded-2xl border border-white/10 bg-[#111518] p-5 md:p-7" onSubmit={event => {
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
+          <form className="space-y-5 rounded-3xl border border-white/10 bg-[#12181d]/95 p-5 shadow-[0_16px_60px_#0004] md:p-7" onSubmit={event => {
             event.preventDefault();
             const storyboard = storyScenes.length ? storyScenes : sharedReference ? Array.from({ length: Math.ceil(duration / 20) }, (_, index) => ({
               id: String(index), title: projectTitle, description: prompt.trim().slice(0, 1000), seconds: Math.min(20, duration - index * 20), referenceImage: undefined
@@ -157,7 +164,7 @@ export default function Home() {
               ...(narration.trim() ? { narration: { text: narration.trim(), language: narrationLanguage } } : {})
             });
           }}>
-            <label className="block text-sm font-medium">Видеоны санаа<textarea required minLength={8} maxLength={5000} value={prompt} onChange={event => setPrompt(event.target.value)} rows={4} placeholder="Жишээ: Нар жаргаж буй цаст уулын дээгүүр камер аажмаар ниснэ." className={field + " resize-y"}/></label>
+            <div className="flex items-center gap-2 border-b border-white/10 pb-4 text-sm font-semibold"><Settings2 size={18} className="text-[#b8f36b]"/> Төслийн тохиргоо</div><label className="block text-sm font-medium">Видеоны санаа<textarea required minLength={8} maxLength={5000} value={prompt} onChange={event => setPrompt(event.target.value)} rows={4} placeholder="Жишээ: Нар жаргаж буй цаст уулын дээгүүр камер аажмаар ниснэ." className={field + " resize-y"}/></label>
             <label className="block text-sm font-medium">Нэр (заавал биш)<input value={title} maxLength={120} onChange={event => setTitle(event.target.value)} placeholder="Миний видео" className={field}/></label>
             <div className="grid grid-cols-2 gap-4">
               <label className="text-sm">Орчин<select value={environment} onChange={event => setEnvironment(event.target.value)} className={field}>{scenes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -168,13 +175,13 @@ export default function Home() {
               <label className="col-span-2 text-sm">Төслийн төрөл<select value={kind} onChange={event => setKind(event.target.value as VideoType)} className={field}>{VIDEO_TYPES.map(type => <option key={type.id} value={type.id}>{({story:"Өгүүлэмж",music:"Дууны видео",lyrics:"Дууны үг",short:"Богино видео",documentary:"Баримтат",explainer:"Тайлбар",advert:"Сурталчилгаа",visualizer:"Хөдөлгөөнт дүрс"})[type.id]}</option>)}</select></label>
             </div>
             <section className="space-y-3 rounded-xl border border-white/10 p-4">
-              <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Reference зураг</h2><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs"><ImagePlus size={16}/> Зураг оруулах<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={event => { const file = event.target.files?.[0]; if (file) void uploadReference(file); event.currentTarget.value = ""; }}/></label></div>
+              <div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-sm font-semibold"><ImageIcon size={18} className="text-[#b8f36b]"/> Reference зураг</h2><label className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-xs"><ImagePlus size={16}/> Зураг оруулах<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={event => { const file = event.target.files?.[0]; if (file) void uploadReference(file); event.currentTarget.value = ""; }}/></label></div>
               <p className="text-xs leading-5 text-white/55">Бүх scene-д ашиглах үндсэн зураг. Scene бүрд тусдаа зураг сонгодог.</p>
               {sharedReference && <div className="flex items-center gap-3"><div className="h-20 w-28 rounded-lg bg-cover bg-center" style={{backgroundImage: `url(${sharedReference})`}}/><button type="button" onClick={() => setSharedReference(undefined)} className="text-xs text-red-300">Арилгах</button></div>}
             </section>
 
             <section className="space-y-3 rounded-xl border border-white/10 p-4">
-              <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Өгүүлэмжийн scene · {effectiveDuration} сек</h2><button type="button" disabled={storyScenes.length >= 24 || (storyScenes.length > 0 && effectiveDuration >= 120)} onClick={() => setStoryScenes(previous => [...previous, { ...emptyScene(), seconds: Math.min(3, 120 - (previous.length ? effectiveDuration : 0)) }])} className="flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-xs disabled:opacity-40"><Plus size={15}/> Scene нэмэх</button></div>
+              <div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-sm font-semibold"><Layers3 size={18} className="text-[#b8f36b]"/> Scene · {effectiveDuration} сек</h2><button type="button" disabled={storyScenes.length >= 24 || (storyScenes.length > 0 && effectiveDuration >= 120)} onClick={() => setStoryScenes(previous => [...previous, { ...emptyScene(), seconds: Math.min(3, 120 - (previous.length ? effectiveDuration : 0)) }])} className="flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-xs disabled:opacity-40"><Plus size={15}/> Scene нэмэх</button></div>
               <button type="button" onClick={createPlan} disabled={planning || prompt.trim().length < 8 || storyScenes.length > 0} className="rounded-lg border border-white/15 px-3 py-2 text-xs disabled:opacity-40">{planning ? "Бэлтгэж байна…" : "Санаанаас storyboard үүсгэх"}</button>
               {planError && <p className="text-xs text-red-300">{planError}</p>}
               {!storyScenes.length && <p className="text-xs leading-5 text-white/50">Scene нэмээд гарчиг, тайлбар, хугацаа, зураг тус бүрийг тохируулна.</p>}
@@ -188,23 +195,29 @@ export default function Home() {
               {referenceError && <p role="alert" className="text-xs text-red-300">{referenceError}</p>}
             </section>
             <section className="space-y-3 rounded-xl border border-white/10 p-4">
-              <h2 className="text-sm font-semibold">Өгүүлэгчийн хоолой (сонголтоор)</h2>
+              <h2 className="flex items-center gap-2 text-sm font-semibold"><Mic2 size={18} className="text-[#b8f36b]"/> Өгүүлэгчийн хоолой</h2>
               <textarea value={narration} onChange={event => setNarration(event.target.value)} maxLength={4000} rows={3} placeholder="Уншуулах өгүүлэмжээ энд бичээрэй…" className={field + " resize-y"}/>
               <select aria-label="Өгүүлэгчийн хэл" value={narrationLanguage} onChange={event => setNarrationLanguage(event.target.value)} className={field}><option value="mn">Монгол</option><option value="en">English</option><option value="zh">中文</option></select>
               <p className="text-xs text-white/50">Дууны урт видеоноос их бол төгсгөл таслагдах тул хугацаагаа тохируулна уу.</p>
             </section>
-            <button type="submit" disabled={busy || uploadsPending > 0 || prompt.trim().length < 8 || effectiveDuration < 3 || effectiveDuration > 120} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#b8f36b] px-5 py-4 text-base font-bold text-[#11150c] disabled:opacity-40"><Sparkles size={19}/>{uploadsPending ? "Зураг боловсруулж байна…" : busy ? "Видео үүсгэж байна…" : "Видео үүсгэх"}</button>
+            <button type="submit" disabled={busy || uploadsPending > 0 || prompt.trim().length < 8 || effectiveDuration < 3 || effectiveDuration > 120} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#b8f36b] to-[#8cdb78] px-5 py-4 text-base font-bold text-[#11150c] shadow-[0_8px_32px_#b8f36b26] transition hover:brightness-110 disabled:opacity-40">{busy ? <LoaderCircle className="animate-spin" size={19}/> : <Sparkles size={19}/>} {uploadsPending ? "Зураг боловсруулж байна…" : busy ? "Видео үүсгэж байна…" : "Видео үүсгэх"}</button>
           </form>
-          <section aria-live="polite" className="flex flex-col rounded-2xl border border-white/10 bg-[#111518] p-5 md:p-7">
-            <div className="flex items-center justify-between gap-4"><h2 className="text-lg font-semibold">Үр дүн</h2><span className="rounded-full bg-white/5 px-3 py-1.5 text-xs text-white/65">MP4</span></div>
-            <div className="mt-5 grid min-h-[240px] flex-1 place-items-center overflow-hidden rounded-xl border border-white/10 bg-black">
-              {state.videoUrl ? <video key={state.videoUrl} className="max-h-[420px] w-full" controls playsInline src={state.videoUrl}/> : <div className="p-6 text-center text-white/40"><Play size={44} className="mx-auto mb-4"/><p>{busy ? "Дүрсийг боловсруулж байна…" : "Бэлэн видео энд гарна"}</p></div>}
+          <section aria-label="Видео боловсруулах явц" className="flex flex-col rounded-3xl border border-white/10 bg-[#12181d]/95 p-5 shadow-[0_16px_60px_#0004] md:p-7 lg:sticky lg:top-5">
+            <div className="flex items-center justify-between gap-4"><h2 className="flex items-center gap-3 text-lg font-semibold"><span className="grid h-9 w-9 place-items-center rounded-xl bg-[#b8f36b]/10 text-[#b8f36b]"><MonitorPlay size={20}/></span>Видео үр дүн</h2><span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/65">H.264 · MP4</span></div>
+            <div className="relative mt-5 grid aspect-video min-h-[200px] place-items-center overflow-hidden rounded-2xl border border-white/10 bg-[#090c10]">
+              {state.videoUrl ? <video key={state.videoUrl} className="max-h-[420px] w-full" controls playsInline src={state.videoUrl}/> : <div className="p-6 text-center text-white/40"><span className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-[28px] border border-white/10 bg-white/5 text-[#b8f36b]">{busy ? <LoaderCircle size={35} className="animate-spin"/> : <Play size={34}/>}</span><p className="text-sm">{busy ? "Дүрс боловсруулж байна…" : "Бэлэн видео энд гарна"}</p></div>}
             </div>
-            <div className="mt-5 space-y-3">
-              <div className="flex justify-between gap-2 text-sm"><span>{labels[state.status]}</span><strong className="text-[#b8f36b]">{state.progress}%</strong></div>
-              <div role="progressbar" aria-label="Видео боловсруулах явц" aria-valuenow={state.progress} className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#b8f36b] transition-all" style={{width: state.progress + "%"}}/></div>
-              {state.engine && <p className="text-xs text-white/50">{state.engine}{state.frames_total ? ` · ${state.frames_done || 0}/${state.frames_total} кадр` : ""}</p>}
-              {busy && <p className="text-xs text-white/55">CPU рэндэрийн хугацаа видеоны урт, чанар болон компьютерийн хүчин чадлаас хамаарна.</p>}
+            <div className="mt-5 rounded-2xl border border-white/10 bg-[#0b1014] p-4">
+              <div className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm font-medium" role="status">{state.status === "completed" ? <CheckCircle2 size={18} className="text-[#b8f36b]"/> : state.error ? <CircleAlert size={18} className="text-red-300"/> : busy ? <LoaderCircle size={18} className="animate-spin text-[#b8f36b]"/> : <Clock3 size={18} className="text-white/35"/>}{labels[state.status]}</span><strong className="font-mono text-3xl tracking-tight text-[#b8f36b]">{state.progress}<span className="text-lg">%</span></strong></div>
+              <div role="progressbar" aria-label="Видео боловсруулах хувь" aria-valuemin={0} aria-valuemax={100} aria-valuenow={state.progress} className="mt-4 h-3 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#6bbf85] via-[#a1e77b] to-[#d8ff9f] transition-all duration-700" style={{width: state.progress + "%"}}/></div>
+              <div className="mt-5 grid grid-cols-4 gap-2">{renderSteps.map(({name,Icon},index)=><div key={name} className="flex flex-col items-center gap-2 text-center"><span className={"grid h-9 w-9 place-items-center rounded-xl border " + (state.status !== "idle" && index <= stage ? "border-[#b8f36b]/30 bg-[#b8f36b]/10 text-[#b8f36b]" : "border-white/10 bg-white/5 text-white/30")}><Icon size={17}/></span><span className="text-[10px] text-white/65">{name}</span></div>)}</div>
+              <div className="mt-5 grid grid-cols-2 gap-2">
+                {[{name:"Видео урт",value:formatRenderTime(state.duration_seconds ?? effectiveDuration),Icon:Film},{name:"Өнгөрсөн",value:formatRenderTime(elapsed),Icon:Timer},{name:"Дүрсний үлдэх хугацаа",value:formatRenderTime(remaining),Icon:Clock3},{name:"Боловсруулсан кадр",value:state.frames_total ? `${state.frames_done || 0}/${state.frames_total}` : "—",Icon:Gauge}].map(({name,value,Icon})=><div key={name} className="rounded-xl border border-white/10 bg-white/[.025] p-3"><div className="flex items-center gap-2 text-xs text-white/50"><Icon size={15}/>{name}</div><div className="mt-2 font-mono text-xl font-semibold text-white">{value}</div></div>)}
+              </div>
+              {state.engine && <div className="mt-3 flex items-center gap-2 text-xs text-white/50"><Cpu size={14}/>{state.engine}</div>}
+              {busy && <p className="mt-3 text-xs text-white/50">Үлдэх хугацааг бодит кадрын хурднаас тооцоолно. Дуу, MP4 боловсруулалтын үед хугацаа өөрчлөгдөж болно.</p>}
+            </div>
+            <div className="mt-4 space-y-3">
               {state.error && <p role="alert" className="break-words rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">{state.error}</p>}
               {state.status === "disconnected" && <button onClick={reconnect} className="flex items-center gap-2 text-sm text-[#b8f36b]"><RefreshCw size={15}/> Дахин холбогдох</button>}
               {state.videoUrl && <a download href={state.videoUrl} className="flex items-center justify-center gap-2 rounded-xl bg-[#b8f36b] px-4 py-3 font-semibold text-black"><Download size={18}/> MP4 татах</a>}

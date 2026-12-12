@@ -273,7 +273,7 @@ def render_blender(job_id: str, req: RenderRequest, temp: Path, width: int, heig
     frames = req.duration_seconds * render_fps
     threads = max(1, min(policy["workers"], int(os.getenv("RENDER_THREADS", str(policy["workers"])))))
     with lock:
-        jobs[job_id].update(status="rendering", progress=3, engine="Blender Cycles CPU", environment=scene_data["environment"], frames_total=frames, frames_done=0)
+        jobs[job_id].update(status="rendering", render_started_at=time.time(), progress=3, engine="Blender Cycles CPU", environment=scene_data["environment"], frames_total=frames, frames_done=0)
     command = [
         str(executable), "--background", "--factory-startup", "--threads", str(threads),
         "--python-exit-code", "1", "--python", str(script), "--",
@@ -342,13 +342,15 @@ def finish_render(job_id: str, request: RenderRequest, output: Path, temp: Path,
         output = master
     output.replace(OUT / f"{job_id}.mp4")
     with lock:
-        jobs[job_id].update(status="completed", progress=100, video_url=f"/v1/videos/{job_id}", duration_seconds=request.duration_seconds, **metadata)
+        jobs[job_id].update(status="completed", finished_at=time.time(), progress=100, video_url=f"/v1/videos/{job_id}", duration_seconds=request.duration_seconds, **metadata)
 
 
 def render(job_id: str, req: RenderRequest):
     temp = OUT / f"{job_id}_frames"
     try:
         temp.mkdir(exist_ok=True)
+        with lock:
+            jobs[job_id].update(started_at=time.time())
         sizes = {"720p": {"16:9": (1280,720), "9:16": (720,1280), "1:1": (960,960)}, "1080p": {"16:9": (1920,1080), "9:16": (1080,1920), "1:1": (1440,1440)}}
         width, height = sizes[req.resolution][req.aspect_ratio]
         total = req.duration_seconds * FPS
@@ -361,6 +363,8 @@ def render(job_id: str, req: RenderRequest):
         with lock:
             jobs[job_id].update(engine=backend, profile=policy["profile"], workers=policy["workers"], render_settings=policy["render_settings"], engine_reason=policy["reason"], available_ram_bytes=policy["available_ram_bytes"])
         if backend == "hyperframes":
+            with lock:
+                jobs[job_id].update(status="rendering", render_started_at=time.time())
             output = OUT / f"{job_id}.partial.mp4"
             result = render_hyperframes(req.model_dump(), output, temp)
             finish_render(job_id, req, output, temp, width=width, height=height, engine=result["engine"])
@@ -370,7 +374,7 @@ def render(job_id: str, req: RenderRequest):
             finish_render(job_id, req, output, temp, width=width, height=height, engine="Blender Cycles CPU", environment=environment)
             return
         with lock:
-            jobs[job_id].update(status="rendering", progress=1, frames_total=total, frames_done=0)
+            jobs[job_id].update(status="rendering", render_started_at=time.time(), progress=1, frames_total=total, frames_done=0)
         preview = policy["profile"] == "eco"
         frame_width, frame_height = (width // 2, height // 2) if preview else (width, height)
         for frame in range(total):
@@ -391,7 +395,7 @@ def render(job_id: str, req: RenderRequest):
         finish_render(job_id, req, output, temp, width=width, height=height)
     except Exception as exc:
         with lock:
-            jobs[job_id].update(status="failed", error=str(exc)[:1200], progress=0)
+            jobs[job_id].update(status="failed", finished_at=time.time(), error=str(exc)[:1200])
     finally:
         shutil.rmtree(temp, ignore_errors=True)
         (OUT / f"{job_id}.partial.mp4").unlink(missing_ok=True)
@@ -417,14 +421,16 @@ def health():
 def create_job(req: RenderRequest):
     job_id = uuid.uuid4().hex
     with lock:
-        jobs[job_id] = {"job_id": job_id, "status": "queued", "progress": 0}
+        jobs[job_id] = {"job_id": job_id, "status": "queued", "progress": 0, "created_at": time.time(), "duration_seconds": req.duration_seconds}
     pool.submit(render, job_id, req)
-    return {"job_id": job_id, "status": "queued", "progress": 0}
+    return {"job_id": job_id, "status": "queued", "progress": 0, "created_at": time.time(), "duration_seconds": req.duration_seconds}
 
 @app.get("/v1/jobs/{job_id}")
 def get_job(job_id: str):
     with lock:
         result = jobs.get(job_id)
+        if result is not None:
+            result = dict(result)
     if result is None:
         if re.fullmatch(r"[a-f0-9]{32}", job_id) and (OUT / f"{job_id}.mp4").is_file():
             return {"job_id": job_id, "status": "completed", "progress": 100, "video_url": f"/v1/videos/{job_id}"}
