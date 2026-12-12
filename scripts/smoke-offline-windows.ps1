@@ -181,6 +181,49 @@ try {
     beats=@(@{beat="Opening"; purpose="First scene"; visualDirection="First scene"; durationSeconds=2; referenceImage=$Reference1}, @{beat="Ending"; purpose="Second scene"; visualDirection="Second scene"; durationSeconds=2; referenceImage=$Reference2});
     narration=@{ text="Сайн байна уу."; language="mn" }
   } "installed-story.mp4" $true
+  $TunnelClient = Join-Path $Runtime "mcp-tunnel/tunnel-client.exe"
+  if (-not (Test-Path $TunnelClient)) { throw "Bundled MCP tunnel client missing." }
+  & $TunnelClient help quickstart | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Bundled MCP tunnel client startup failed." }
+  # Verify Sculta and the MCP protocol from the installed desktop's real server.
+  function Invoke-RainyMcp([int]$Id, [string]$Method, $Parameters) {
+    $Rpc = @{ jsonrpc="2.0"; id=$Id; method=$Method; params=$Parameters } | ConvertTo-Json -Depth 15 -Compress
+    $Reply = Invoke-RestMethod "http://127.0.0.1:3210/mcp" -Method Post -ContentType "application/json; charset=utf-8" -Headers @{ Accept="application/json, text/event-stream"; "MCP-Protocol-Version"="2025-06-18" } -Body $Rpc -TimeoutSec 120
+    if ($Reply.error -or $Reply.result.isError) { throw "MCP $Method failed: $($Reply | ConvertTo-Json -Depth 8 -Compress)" }
+    return $Reply.result
+  }
+  $Handshake = Invoke-RainyMcp 1 "initialize" @{protocolVersion="2025-06-18";capabilities=@{};clientInfo=@{name="Windows smoke";version="1.0"}}
+  if ($Handshake.serverInfo.name -ne "RAINYVID Studio") { throw "MCP initialize did not identify RAINYVID." }
+  $Tools = Invoke-RainyMcp 2 "tools/list" @{}
+  foreach ($ToolName in @("create_storyboard", "create_sculta_asset", "start_video_render", "get_render_status", "get_video_download")) {
+    if ($Tools.tools.name -notcontains $ToolName) { throw "MCP tool missing: $ToolName" }
+  }
+  $AssetResult = Invoke-RainyMcp 3 "tools/call" @{name="create_sculta_asset";arguments=@{shape="tree";size=1;color="#80c78a"}}
+  $ScultaAsset = $AssetResult.content[0].text | ConvertFrom-Json
+  $Glb = Join-Path $Smoke "sculta-tree.glb"
+  Invoke-WebRequest $ScultaAsset.modelUrl -OutFile $Glb -TimeoutSec 60
+  $GlbBytes = [IO.File]::ReadAllBytes($Glb)
+  if ($GlbBytes.Length -lt 12 -or [Text.Encoding]::ASCII.GetString($GlbBytes, 0, 4) -ne "glTF") { throw "Sculta GLB was invalid." }
+  $McpRender = Invoke-RainyMcp 4 "tools/call" @{name="start_video_render";arguments=@{
+    prompt="Make a video using the generated Sculta tree";title="MCP Sculta preview";durationSeconds=3;aspectRatio="16:9";language="Mongolian";projectType="story";resolution="720p";computeProfile="eco";referenceAssetId=$ScultaAsset.id
+  }}
+  $McpJobId = ($McpRender.content[0].text | ConvertFrom-Json).data.job_id
+  if ($McpJobId -notmatch '^[a-f0-9]{32}$') { throw "MCP renderer did not return a job ID." }
+  $McpDeadline = (Get-Date).AddMinutes(5)
+  do {
+    Start-Sleep -Seconds 3
+    $McpStatusResult = Invoke-RainyMcp 5 "tools/call" @{name="get_render_status";arguments=@{jobId=$McpJobId}}
+    $McpStatus = $McpStatusResult.content[0].text | ConvertFrom-Json
+    if ($McpStatus.status -eq "failed") { throw "MCP Sculta render failed: $($McpStatus.error)" }
+  } until ($McpStatus.status -eq "completed" -or (Get-Date) -ge $McpDeadline)
+  if ($McpStatus.status -ne "completed" -or $McpStatus.progress -ne 100) { throw "MCP Sculta render did not complete." }
+  $McpDownload = Invoke-RainyMcp 6 "tools/call" @{name="get_video_download";arguments=@{jobId=$McpJobId}}
+  $McpDownloadUrl = ($McpDownload.content[0].text | ConvertFrom-Json).downloadUrl
+  $McpMp4 = Join-Path $Smoke "mcp-sculta.mp4"
+  Invoke-WebRequest $McpDownloadUrl -OutFile $McpMp4 -TimeoutSec 60
+  & $Ffprobe -v error -show_entries stream=codec_name -of default=nw=1 $McpMp4
+  if ($LASTEXITCODE -ne 0 -or (Get-Item $McpMp4).Length -lt 1024) { throw "MCP Sculta video could not be played." }
+  Write-Host "Installed Sculta GLB and MCP render-to-download verified." -ForegroundColor Green
   Remove-Item Env:RAINYVID_SMOKE_TEST -ErrorAction SilentlyContinue
   Write-Host "Installed offline smoke passed: Inno Setup bundle, Blender CPU, FFmpeg/libx264, Mongolian VITS, Kokoro English/Mandarin and faster-whisper." -ForegroundColor Green
 } catch {

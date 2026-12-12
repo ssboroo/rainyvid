@@ -1,5 +1,5 @@
 #define AppName "RAINYVID"
-#define AppVersion "0.2.2"
+#define AppVersion "0.2.3"
 #define AppPublisher "RAINYVID"
 #define ProjectDir AddBackslash(SourcePath) + ".."
 
@@ -42,6 +42,7 @@ Source: "{#ProjectDir}\README.md"; DestDir: "{app}"; DestName: "README.md"; Flag
 Source: "{#ProjectDir}\release\win-unpacked\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
+Name: "{autoprograms}\RAINYVID MCP Setup"; Filename: "{app}\resources\runtime\mcp-tunnel\RAINYVID-MCP-Setup.cmd"; WorkingDir: "{app}\resources\runtime\mcp-tunnel"; IconFilename: "{app}\RAINYVID.exe"
 Name: "{autoprograms}\RAINYVID"; Filename: "{app}\RAINYVID.exe"
 Name: "{autodesktop}\RAINYVID"; Filename: "{app}\RAINYVID.exe"; Tasks: desktopicon
 

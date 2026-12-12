@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog } = require("electron");
+const { app, BrowserWindow, dialog, shell } = require("electron");
 const { spawn } = require("node:child_process");
 const net = require("node:net");
 const path = require("node:path");
@@ -70,7 +70,10 @@ async function createWindow() {
       VIDEO_PROVIDER_COST_CLASS: "free", VIDEO_PROVIDER_ESTIMATED_COST_USD: "0",
       SPEECH_PROVIDER: "rainyvid-local-speech", SPEECH_PROVIDER_URL: "http://127.0.0.1:8102/v1/speech/synthesize",
       SPEECH_PROVIDER_COST_CLASS: "free", SPEECH_PROVIDER_ESTIMATED_COST_USD: "0",
-      HF_HUB_OFFLINE: packaged ? "1" : process.env.HF_HUB_OFFLINE || "0"
+      HF_HUB_OFFLINE: packaged ? "1" : process.env.HF_HUB_OFFLINE || "0",
+      SCULTA_CLI_PATH: packaged ? path.join(runtimeRoot, "sculta", "engine", "bin", "sculta.mjs") : process.env.SCULTA_CLI_PATH,
+      SCULTA_OUTPUT_DIR: path.join(app.getPath("userData"), "sculta-assets"),
+      RAINYVID_APP_URL: `http://127.0.0.1:${PORT}`
     };
     server = spawn(process.execPath, [serverPath], { cwd, env, stdio: ["ignore", "ignore", "inherit"], windowsHide: true });
     await Promise.all([waitForServer(PORT), ...(packaged ? [waitForServer(8101), waitForServer(8102)] : [])]);
@@ -78,6 +81,13 @@ async function createWindow() {
       show: process.env.RAINYVID_SMOKE_TEST !== "1",
       width: 1600, height: 1000, minWidth: 1100, minHeight: 720, backgroundColor: "#090b0e",
       autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    });
+    windowRef.webContents.setWindowOpenHandler(({ url }) => {
+      try {
+        const link = new URL(url);
+        if (link.protocol === "https:" && ["platform.openai.com", "developers.openai.com", "help.openai.com", "github.com"].includes(link.hostname)) void shell.openExternal(url);
+      } catch {}
+      return { action: "deny" };
     });
     await windowRef.loadURL(`http://127.0.0.1:${PORT}`);
     windowRef.on("closed", () => { windowRef = null; });

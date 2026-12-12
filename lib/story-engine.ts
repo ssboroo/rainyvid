@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type { ProjectInput } from "./video-types";
 
 export type StoryBeat = {
@@ -83,3 +84,13 @@ export function createStoryboard(input: ProjectInput): StoryboardPlan {
     inferenceStatus: "plan-only"
   };
 }
+
+export const storyboardRequestSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  type: z.enum(["story", "music", "lyrics", "short", "documentary", "explainer", "advert", "visualizer"]),
+  idea: z.string().trim().min(8).max(5000),
+  language: z.string().trim().min(2).max(48),
+  durationSeconds: z.number().int().min(3).max(600),
+  aspectRatio: z.enum(["16:9", "9:16", "1:1"]),
+  quality: z.enum(["free", "balanced", "cinematic"])
+});

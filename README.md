@@ -4,6 +4,22 @@
 
 RAINYVID turns storyboards into rendered MP4 motion videos using procedural graphics. The video renderer uses Blender Cycles CPU and FFmpeg; the speech worker bundles local Mongolian VITS, Kokoro (English/Mandarin) and faster-whisper models. No GPU or paid inference API is required.
 
+## Windows studio v0.2.3
+
+1. Download the **RAINYVID-Windows-Full-Offline** artifact from the successful Windows Desktop Validation run.
+2. Extract the ZIP and keep `RAINYVID_Setup.exe` and all its `.bin` data files in the same directory. Run the installer.
+3. Open RAINYVID. Enter a video idea, choose a short duration and the fast profile, then create the video.
+4. For storytelling, add multiple scenes with independent timing and reference JPEG/PNG/WEBP images. A shared reference applies to scenes without their own image. Optionally enter narration text and select Mongolian, English or Mandarin.
+5. The render panel shows actual progress, elapsed time, estimated remaining frame-render time when available, and completed MP4 playback/download.
+
+The Sculta panel generates locally rendered PNG previews and GLB objects with seven shape presets. Apply the preview to the video's reference image or download the GLB for further modeling. Sculta 0.4.6 is a separate GPL-3.0-or-later CLI engine. Its unmodified corresponding source and license are included in the offline runtime.
+
+### ChatGPT MCP
+
+The installed app exposes a local stateless Streamable HTTP endpoint at `http://127.0.0.1:3210/mcp` with five MCP tools: storyboard, Sculta asset generation, start render, status, and download. The ChatGPT MCP page checks local connectivity and shows the URL. Connect it to ChatGPT through the official [Secure MCP Tunnel setup](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) using your own Platform tunnel ID and restricted runtime key. The official [Windows tunnel-client release](https://github.com/openai/tunnel-client/releases/latest) is bundled. Launch RAINYVID MCP Setup from the Windows Start menu to see its quickstart and configure your account-specific tunnel. The returned `openUrl` opens live progress in the local app.
+
+For non-loopback deployments, the MCP route requires a configured `RAINYVID_MCP_TOKEN` and rejects unapproved browser origins. The desktop app binds its HTTP services to loopback by default.
+
 ## Default video engine
 
 - Adaptive CPU renderer policy: auto-selects an installed local backend from project type, prompt intent, available RAM and CPU count; explicit backend overrides remain supported.
@@ -29,7 +45,7 @@ Copy `.env.example` to `.env.local`. The web app connects to the local CPU rende
 
 ## Windows desktop — full offline target
 
-The intended end-user experience is one NSIS installer. The release build uses separate Python 3.11 virtual environments for renderer and speech, with CPU-only PyTorch. It bundles Electron/Chromium, the Next.js UI, PyInstaller-packaged CPU workers, portable Blender, FFmpeg, Mongolian VITS, Kokoro and faster-whisper model caches. OronTTS and XTTS-v2 are excluded pending license compatibility review. End users must not install Python, Node.js, Docker, Blender or FFmpeg, configure API keys, or download models after setup.
+The full offline build uses a multi-file Inno Setup installer. The release build uses separate Python 3.11 virtual environments for renderer and speech, with CPU-only PyTorch. It bundles Electron/Chromium, the Next.js UI, PyInstaller-packaged CPU workers, portable Blender, FFmpeg, Sculta, Mongolian VITS, Kokoro and faster-whisper model caches. OronTTS and XTTS-v2 are excluded pending license compatibility review. End users must not install Python, Node.js, Docker, Blender or FFmpeg, configure API keys, or download models after setup.
 
 Build on a connected Windows build machine after staging portable binaries and model caches:
 

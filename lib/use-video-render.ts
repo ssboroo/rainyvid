@@ -43,7 +43,9 @@ export function useVideoRender(storageKey: string) {
 
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(storageKey);
+      const linked = new URLSearchParams(window.location.search).get("job");
+      const stored = isJobId(linked) ? linked : localStorage.getItem(storageKey);
+      if (isJobId(linked)) localStorage.setItem(storageKey, linked);
       if (isJobId(stored)) {
         setJobId(stored);
         setNow(Date.now() / 1000);

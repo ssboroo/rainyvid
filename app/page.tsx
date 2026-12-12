@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Download, Film, Layers3, Play, RefreshCw, Sparkles, Plus, ImagePlus, ChevronUp, ChevronDown, X, Clock3, Gauge, CheckCircle2, LoaderCircle, Clapperboard, Mic2, Settings2, MonitorPlay, ImageIcon, Timer, WandSparkles, CircleAlert, Cpu } from "lucide-react";
+import { ScultaPanel } from "./components/sculta-panel";
+import { Download, Film, Layers3, Play, RefreshCw, Sparkles, Plus, ImagePlus, ChevronUp, ChevronDown, X, Clock3, Gauge, CheckCircle2, LoaderCircle, Clapperboard, Mic2, Settings2, MonitorPlay, ImageIcon, Timer, WandSparkles, CircleAlert, Cpu, Cable } from "lucide-react";
 import { VIDEO_TYPES, type VideoType } from "@/lib/video-types";
 import { formatRenderTime, useVideoRender } from "@/lib/use-video-render";
 import type { StoryboardPlan } from "@/lib/story-engine";
@@ -136,11 +137,11 @@ export default function Home() {
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_top_right,#1d2c25_0%,#0c1116_38%,#090c10_72%)] px-5 pb-12 text-white md:px-10">
       <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 border-b border-white/10 py-5">
         <Link href="/" className="flex items-center gap-3 text-lg font-semibold tracking-widest"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#b8f36b] text-black shadow-[0_0_28px_#b8f36b33]"><Clapperboard size={24}/></span>RAINY<span className="-ml-3 text-[#b8f36b]">VID</span></Link>
-        <Link href="/editor" className="flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm hover:border-[#b8f36b]"><Layers3 size={17}/> Дэлгэрэнгүй студи</Link>
+        <div className="flex flex-wrap items-center gap-2"><a href="/connect" className="flex items-center gap-2 rounded-xl border border-[#b8f36b]/25 bg-[#b8f36b]/5 px-4 py-3 text-sm text-[#b8f36b]"><Cable size={17}/> ChatGPT MCP</a><Link href="/editor" className="flex items-center gap-2 rounded-xl border border-white/15 px-4 py-3 text-sm hover:border-[#b8f36b]"><Layers3 size={17}/> Дэлгэрэнгүй студи</Link></div>
       </header>
 
       <section className="mx-auto max-w-7xl py-9 md:py-12">
-        <div className="flex items-center gap-4"><div className="grid h-14 w-14 place-items-center rounded-2xl border border-[#b8f36b]/20 bg-[#b8f36b]/10 text-[#b8f36b]"><WandSparkles size={30}/></div><div><h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Видео үүсгэх</h1><div className="mt-2 flex items-center gap-2 text-xs text-[#b8f36b]"><Cpu size={15}/> Offline Studio · v0.2.2</div></div></div>
+        <div className="flex items-center gap-4"><div className="grid h-14 w-14 place-items-center rounded-2xl border border-[#b8f36b]/20 bg-[#b8f36b]/10 text-[#b8f36b]"><WandSparkles size={30}/></div><div><h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Видео үүсгэх</h1><div className="mt-2 flex items-center gap-2 text-xs text-[#b8f36b]"><Cpu size={15}/> Offline Studio · v0.2.3</div></div></div>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-white/60">Санаагаа бичиж, орчин болон хугацаагаа сонгоод хөдөлгөөнт 2D эсвэл 3D MP4 видео үүсгэнэ. Офлайн CPU рэндэр нь бэлэн 3D орчны геометр болон хөдөлгөөнт дүрс ашигладаг. Эхлээд 3 секундийн хурдан горимыг туршаарай.</p>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
@@ -179,6 +180,8 @@ export default function Home() {
               <p className="text-xs leading-5 text-white/55">Бүх scene-д ашиглах үндсэн зураг. Scene бүрд тусдаа зураг сонгодог.</p>
               {sharedReference && <div className="flex items-center gap-3"><div className="h-20 w-28 rounded-lg bg-cover bg-center" style={{backgroundImage: `url(${sharedReference})`}}/><button type="button" onClick={() => setSharedReference(undefined)} className="text-xs text-red-300">Арилгах</button></div>}
             </section>
+
+            <ScultaPanel onReference={uploadReference}/>
 
             <section className="space-y-3 rounded-xl border border-white/10 p-4">
               <div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-sm font-semibold"><Layers3 size={18} className="text-[#b8f36b]"/> Scene · {effectiveDuration} сек</h2><button type="button" disabled={storyScenes.length >= 24 || (storyScenes.length > 0 && effectiveDuration >= 120)} onClick={() => setStoryScenes(previous => [...previous, { ...emptyScene(), seconds: Math.min(3, 120 - (previous.length ? effectiveDuration : 0)) }])} className="flex items-center gap-1 rounded-lg border border-white/15 px-3 py-2 text-xs disabled:opacity-40"><Plus size={15}/> Scene нэмэх</button></div>

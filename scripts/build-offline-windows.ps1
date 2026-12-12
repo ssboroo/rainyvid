@@ -28,6 +28,10 @@ function Invoke-Venv([string]$Python, [string[]]$Arguments) {
 Require-Path (Join-Path $Assets "blender/blender.exe") "portable Blender"
 Require-Path (Join-Path $Assets "ffmpeg/ffmpeg.exe") "FFmpeg"
 Require-Path (Join-Path $Assets "redistributables/vc_redist.x64.exe") "bundled Microsoft VC++ runtime"
+Require-Path (Join-Path $Assets "sculta/engine/bin/sculta.mjs") "Sculta CLI"
+Require-Path (Join-Path $Assets "sculta/engine/wasm/sculta.wasm") "Sculta WASM engine"
+Require-Path (Join-Path $Assets "mcp-tunnel/tunnel-client.exe") "official MCP tunnel client"
+Require-Path (Join-Path $Assets "sculta/SOURCE-NOTICE.txt") "Sculta source notice"
 Require-Path (Join-Path $Assets "models/huggingface/hub") "Hugging Face hub model cache"
 Require-Path (Join-Path $Assets "models/MODEL-LICENSES/README.md") "model license and attribution inventory"
 Require-Path (Join-Path $Assets "models/MODEL-LICENSES/MODEL-VERSIONS.txt") "model snapshot revision manifest"
@@ -40,7 +44,7 @@ foreach ($model in $RequiredModels) {
   }
 }
 
-$RuntimeDirs = @("renderer", "speech", "blender", "ffmpeg", "redistributables", "models")
+$RuntimeDirs = @("renderer", "speech", "blender", "ffmpeg", "redistributables", "models", "sculta", "mcp-tunnel")
 if (Test-Path $Runtime) { foreach ($dir in $RuntimeDirs) { $old = Join-Path $Runtime $dir; if (Test-Path $old) { Remove-Item $old -Recurse -Force } } }
 foreach ($dir in $RuntimeDirs) { New-Item -ItemType Directory -Force -Path (Join-Path $Runtime $dir) | Out-Null }
 
@@ -63,6 +67,8 @@ Copy-Item (Join-Path $Root "dist/speech/RAINYVID-Speech") (Join-Path $Runtime "s
 Copy-Item (Join-Path $Assets "blender/*") (Join-Path $Runtime "blender") -Recurse -Force
 Copy-Item (Join-Path $Assets "ffmpeg/*") (Join-Path $Runtime "ffmpeg") -Recurse -Force
 Copy-Item (Join-Path $Assets "redistributables/*") (Join-Path $Runtime "redistributables") -Recurse -Force
+Copy-Item (Join-Path $Assets "mcp-tunnel/*") (Join-Path $Runtime "mcp-tunnel") -Recurse -Force
+Copy-Item (Join-Path $Assets "sculta/*") (Join-Path $Runtime "sculta") -Recurse -Force
 Copy-Item (Join-Path $Assets "models/*") (Join-Path $Runtime "models") -Recurse -Force
 $LicenseReport = Join-Path $Runtime "models/MODEL-LICENSES/python-speech-licenses.md"
 & $SpeechPy -m piplicenses --format=markdown --with-urls | Set-Content -Encoding utf8 $LicenseReport
@@ -83,7 +89,7 @@ foreach ($required in @(
 Require-Path (Join-Path $Runtime "models/MODEL-LICENSES/MODEL-VERSIONS.txt") "packaged model revision manifest"
 
 # Free duplicated model and Python build data before installer compression.
-foreach ($dir in @("blender", "ffmpeg", "redistributables", "models")) {
+foreach ($dir in @("blender", "ffmpeg", "redistributables", "models", "sculta", "mcp-tunnel")) {
   $staged = Join-Path $Assets $dir
   if (Test-Path $staged) { Remove-Item $staged -Recurse -Force }
 }

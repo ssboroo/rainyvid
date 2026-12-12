@@ -86,6 +86,12 @@ jobs:
             offline-runtime/ffmpeg/ffmpeg-buildconf.txt
             offline-runtime/ffmpeg/ffmpeg-source.txt
             offline-runtime/blender/blender-source.txt
+            offline-runtime/sculta/SOURCE-NOTICE.txt
+            offline-runtime/sculta/sculta-source-*.tar.gz
+            offline-runtime/sculta/engine/LICENSE
+            offline-runtime/mcp-tunnel/LICENSE.txt
+            offline-runtime/mcp-tunnel/THIRD-PARTY-LICENSES.txt
+            offline-runtime/mcp-tunnel/SOURCE-NOTICE.txt
           if-no-files-found: error
           compression-level: 0
           retention-days: 14

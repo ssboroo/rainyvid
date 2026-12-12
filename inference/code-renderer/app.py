@@ -121,10 +121,10 @@ def scene_at(request: RenderRequest, t: float):
 
 def load_references(request: RenderRequest) -> dict[int, Image.Image]:
     def decode(reference: str) -> Image.Image:
-        if not reference.startswith("data:image/jpeg;base64,"):
+        if not reference.startswith(("data:image/jpeg;base64,", "data:image/png;base64,")):
             raise ValueError("Invalid reference image format")
         data = base64.b64decode(reference.split(",", 1)[1], validate=True)
-        with Image.open(io.BytesIO(data), formats=["JPEG"]) as image:
+        with Image.open(io.BytesIO(data), formats=["JPEG", "PNG"]) as image:
             if image.width * image.height > 12_000_000:
                 raise ValueError("Reference image dimensions are too large")
             picture = ImageOps.exif_transpose(image).convert("RGB")

@@ -67,6 +67,60 @@ $FfmpegReadme = Get-ChildItem $FfmpegExtract -Filter "README.txt" -Recurse -File
 if ($FfmpegReadme) { Copy-Item $FfmpegReadme.FullName $FfmpegDir -Force }
 @("FFmpeg 9.1 source: https://github.com/FFmpeg/FFmpeg/commit/74e4393595","FFmpeg-Builds Windows GPL release: https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-12-10-15-30","libx264 source: https://code.videolan.org/videolan/x264","Archive SHA256: $FfmpegSha256") | Set-Content (Join-Path $FfmpegDir "ffmpeg-source.txt")
 
+# Sculta is shipped as a separate, pinned GPL-licensed CLI/WASM engine.
+$ScultaVersion = "0.4.6"
+$ScultaRevision = "c2d1aa94b5be42c4445678d0114efd30eaaed51a"
+$ScultaDir = Join-Path $Assets "sculta"
+$ScultaExtract = Join-Path $Temp "sculta"
+if (Test-Path $ScultaDir) { Remove-Item $ScultaDir -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $ScultaDir, $ScultaExtract | Out-Null
+npm pack "sculta-3d@$ScultaVersion" --pack-destination $Temp
+if ($LASTEXITCODE -ne 0) { throw "Could not download the pinned Sculta engine." }
+tar.exe -xzf (Join-Path $Temp "sculta-3d-$ScultaVersion.tgz") -C $ScultaExtract
+if ($LASTEXITCODE -ne 0) { throw "Could not extract Sculta." }
+Copy-Item (Join-Path $ScultaExtract "package") (Join-Path $ScultaDir "engine") -Recurse -Force
+$ScultaPackage = Get-Content (Join-Path $ScultaDir "engine/package.json") -Raw | ConvertFrom-Json
+if ($ScultaPackage.version -ne $ScultaVersion) { throw "Sculta version mismatch." }
+$ScultaSource = Join-Path $ScultaDir "sculta-source-$ScultaRevision.tar.gz"
+$ScultaSourceUrl = "https://github.com/wrong-nebula/sculta/archive/$ScultaRevision.tar.gz"
+Invoke-WebRequest -Uri $ScultaSourceUrl -OutFile $ScultaSource -MaximumRedirection 10
+if (-not (Test-Path $ScultaSource) -or (Get-Item $ScultaSource).Length -lt 100KB) { throw "Sculta corresponding source archive was not downloaded." }
+@("Sculta $ScultaVersion", "GPL-3.0-or-later; license: engine/LICENSE", "Source revision: $ScultaRevision", "Corresponding source: $ScultaSourceUrl", "Source archive SHA256: $((Get-FileHash $ScultaSource -Algorithm SHA256).Hash)", "Build instructions are in the source archive README.md and Cargo.toml.") | Set-Content (Join-Path $ScultaDir "SOURCE-NOTICE.txt")
+node (Join-Path $ScultaDir "engine/bin/sculta.mjs") --version
+if ($LASTEXITCODE -ne 0) { throw "Sculta CLI failed its startup check." }
+
+# OpenAI's official Windows tunnel client. Authentication is configured locally by the user.
+$TunnelVersion = "v0.0.23"
+$TunnelBase = "https://github.com/openai/tunnel-client/releases/download/$TunnelVersion"
+$TunnelZip = Join-Path $Temp "tunnel-client-$TunnelVersion-windows-amd64.zip"
+$TunnelLicenses = Join-Path $Temp "tunnel-client-$TunnelVersion-windows-amd64-licenses.txt"
+$TunnelDir = Join-Path $Assets "mcp-tunnel"
+if (Test-Path $TunnelDir) { Remove-Item $TunnelDir -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $TunnelDir | Out-Null
+Download-File "$TunnelBase/tunnel-client-$TunnelVersion-windows-amd64.zip" $TunnelZip
+Invoke-WebRequest -Uri "$TunnelBase/tunnel-client-$TunnelVersion-windows-amd64-licenses.txt" -OutFile $TunnelLicenses
+if ((Get-FileHash $TunnelZip -Algorithm SHA256).Hash -ne "9A6916C05318EC1ECA4CAEB2B1706E6F888560476633784AA93B887519BC5E36") { throw "Tunnel client archive checksum mismatch." }
+if ((Get-FileHash $TunnelLicenses -Algorithm SHA256).Hash -ne "31EE210AADB46DDA61ECB4357CB0E74EE0B57C9975A8734BD0F0B946130CDFD6") { throw "Tunnel client license checksum mismatch." }
+$TunnelExtract = Join-Path $Temp "mcp-tunnel"
+Expand-Archive -Path $TunnelZip -DestinationPath $TunnelExtract -Force
+$TunnelExe = Get-ChildItem $TunnelExtract -Filter "tunnel-client.exe" -Recurse -File | Select-Object -First 1
+if (-not $TunnelExe) { throw "Official Windows tunnel-client executable is missing." }
+Copy-Item (Join-Path $TunnelExe.Directory.FullName "*") $TunnelDir -Recurse -Force
+Copy-Item $TunnelLicenses (Join-Path $TunnelDir "THIRD-PARTY-LICENSES.txt") -Force
+Invoke-WebRequest -Uri "https://raw.githubusercontent.com/openai/tunnel-client/v0.0.23/LICENSE" -OutFile (Join-Path $TunnelDir "LICENSE.txt")
+@("OpenAI tunnel-client $TunnelVersion", "Release: https://github.com/openai/tunnel-client/releases/tag/$TunnelVersion", "Source: https://github.com/openai/tunnel-client/tree/$TunnelVersion") | Set-Content (Join-Path $TunnelDir "SOURCE-NOTICE.txt")
+@'
+@echo off
+cd /d "%~dp0"
+echo RAINYVID MCP endpoint: http://127.0.0.1:3210/mcp
+tunnel-client.exe help quickstart
+echo.
+echo Follow the official instructions to configure your own tunnel ID and runtime key.
+cmd /k
+'@ | Set-Content -Encoding ascii (Join-Path $TunnelDir "RAINYVID-MCP-Setup.cmd")
+& (Join-Path $TunnelDir "tunnel-client.exe") help quickstart
+if ($LASTEXITCODE -ne 0) { throw "Official Windows tunnel-client startup failed." }
+
 $LicenseDir = Join-Path $Assets "models/MODEL-LICENSES"
 New-Item -ItemType Directory -Force -Path $LicenseDir | Out-Null
 Copy-Item (Join-Path $Root "docs/OFFLINE_MODEL_LICENSES.md") (Join-Path $LicenseDir "README.md") -Force
