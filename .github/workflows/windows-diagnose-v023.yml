@@ -1,0 +1,58 @@
+name: Diagnose installed Windows narration
+on:
+  push:
+    branches: [diagnostics/windows-v023-speech]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  installed:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48934989128
+          name: RAINYVID-Windows-Full-Offline
+          path: artifact
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $Setup = Get-ChildItem artifact -Recurse -Filter "RAINYVID_Setup.exe" | Select-Object -First 1
+          $InstallDir = Join-Path $env:LOCALAPPDATA "RAINYVID-Diagnostic"
+          $Install = Start-Process $Setup.FullName -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$InstallDir") -Wait -PassThru
+          if ($Install.ExitCode -ne 0) { throw "Install exit $($Install.ExitCode)" }
+          $env:RAINYVID_SMOKE_TEST = "1"
+          $AppExe = Join-Path $InstallDir "RAINYVID.exe"
+          $App = Start-Process $AppExe -PassThru -RedirectStandardError "$env:TEMP/rainyvid-diagnostic.log"
+          function Wait-Local([int]$Port) {
+            $Deadline = (Get-Date).AddMinutes(5)
+            do {
+              try { $Socket = [Net.Sockets.TcpClient]::new("127.0.0.1",$Port); $Socket.Dispose(); return } catch { Start-Sleep -Seconds 2 }
+            } until ((Get-Date) -gt $Deadline)
+            throw "Port $Port unavailable"
+          }
+          try {
+            Wait-Local 3210
+            Wait-Local 8102
+            $Voices = Invoke-WebRequest "http://127.0.0.1:3210/api/voices" -SkipHttpErrorCheck -TimeoutSec 300
+            Write-Host "Voice catalogue HTTP $($Voices.StatusCode) length $($Voices.Content.Length)"
+            foreach ($Voice in @("default","speaker_0")) {
+              foreach ($Text in @("Сайн байна уу.","Сайн байна уу. RAINYVID бүрэн offline горимд ажиллаж байна.")) {
+                $Body = @{text=$Text;language="mn";voice=$Voice;format="wav"} | ConvertTo-Json -Compress
+                $Response = Invoke-WebRequest "http://127.0.0.1:8102/v1/speech/synthesize" -Method Post -ContentType "application/json; charset=utf-8" -Body $Body -TimeoutSec 300 -SkipHttpErrorCheck
+                Write-Host "Speech $Voice, length $($Text.Length): HTTP $($Response.StatusCode) $($Response.Content)"
+              }
+            }
+            $Asset = Invoke-WebRequest "http://127.0.0.1:3210/api/assets/sculta" -Method Post -ContentType "application/json" -Body '{"shape":"tree","size":1,"color":"#80c78a"}' -SkipHttpErrorCheck -TimeoutSec 60
+            Write-Host "Sculta HTTP $($Asset.StatusCode) $($Asset.Content)"
+            $Headers = @{Accept="application/json, text/event-stream";"MCP-Protocol-Version"="2025-06-18"}
+            $McpBody = @{jsonrpc="2.0";id=1;method="tools/list";params=@{}} | ConvertTo-Json -Depth 5
+            $Mcp = Invoke-WebRequest "http://127.0.0.1:3210/mcp" -Method Post -ContentType "application/json" -Headers $Headers -Body $McpBody -TimeoutSec 60 -SkipHttpErrorCheck
+            Write-Host "MCP tool list HTTP $($Mcp.StatusCode) length $($Mcp.Content.Length)"
+            & (Join-Path $InstallDir "resources/runtime/mcp-tunnel/tunnel-client.exe") help quickstart | Select-Object -First 5
+          } finally {
+            if (Test-Path "$env:TEMP/rainyvid-diagnostic.log") { Get-Content "$env:TEMP/rainyvid-diagnostic.log" -Tail 100 }
+            if ($App -and -not $App.HasExited) { taskkill.exe /PID $App.Id /T /F | Out-Null }
+          }
